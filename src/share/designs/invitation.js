@@ -1,5 +1,5 @@
 // The printed invitation: one page in the Shubh Vivah style. A maroon border printed with
-// gold paisley (buta), mandala corners, a marigold toran, a gold temple frieze and cream
+// gold paisley (buta), mandala corners, a gold temple frieze top and bottom, and cream
 // paper; Ganesh ji over Shri Ganeshaya Namah, then the wording from invite.card, the
 // events (with directions links), compliments and RSVP (with call links).
 import { invite, dateOf, part, endOf, measure, put, fitLines, directions, rng, tryLoad, FONT } from '../core.js';
@@ -7,8 +7,6 @@ import ganeshUrl from '../art/ganesh.png?url';   // the Ganesh ji the family cho
 
 const MAROON = '#7a1c2c', MAROON_DEEP = '#5e1220', GOLD = '#c99a45', GOLD_DEEP = '#a8742a';
 const PAPER = '#fdf5e4', INK = '#4a2626', SOFT = '#7a5a4c';
-const MARI = ['#f39a2b', '#f7b733', '#f08a24', '#f9c74f'];
-const LEAF = ['#5f9e5a', '#77b26a'];
 const DEVANAGARI = '"Nirmala UI", "Noto Serif Devanagari", "Noto Sans Devanagari", "Kohinoor Devanagari", Mangal, serif';
 
 // A buta (paisley): a teardrop whose tip curls over, with an eye and a dotted outline.
@@ -74,79 +72,8 @@ function mandala(g, x, y, sx, sy, s) {
   g.restore();
 }
 
-// One marigold: a ball of ruffled petals with a darker heart.
-function marigold(g, x, y, r, i) {
-  const c = MARI[i % MARI.length];
-  g.fillStyle = c;
-  g.beginPath();
-  g.arc(x, y, r, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = 'rgba(160,70,10,.35)';
-  g.lineWidth = r * 0.12;
-  for (let k = 0; k < 6; k++) {
-    const a = k * 1.05 + i;
-    g.beginPath();
-    g.arc(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35, r * 0.55, a + 0.6, a + 2.2);
-    g.stroke();
-  }
-  g.fillStyle = 'rgba(255,240,200,.45)';
-  g.beginPath();
-  g.arc(x - r * 0.3, y - r * 0.35, r * 0.28, 0, Math.PI * 2);
-  g.fill();
-}
-
-function mangoLeaf(g, x, y, len, rot, i) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(rot);
-  g.fillStyle = LEAF[i % 2];
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.quadraticCurveTo(len * 0.42, len * 0.45, 0, len);
-  g.quadraticCurveTo(-len * 0.42, len * 0.45, 0, 0);
-  g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.35)';
-  g.lineWidth = len * 0.04;
-  g.beginPath();
-  g.moveTo(0, len * 0.08);
-  g.lineTo(0, len * 0.9);
-  g.stroke();
-  g.restore();
-}
-
-// A toran across the top of the card: marigold swags with strands and mango leaves.
-function toran(g, left, right, top, s) {
-  const swags = 4, w = (right - left) / swags, sag = 42 * s, r = 12 * s;
-  g.save();
-  g.strokeStyle = GOLD_DEEP;
-  g.lineWidth = 2 * s;
-  g.beginPath();
-  g.moveTo(left, top);
-  g.lineTo(right, top);
-  g.stroke();
-  let n = 0;
-  for (let k = 0; k < swags; k++) {
-    const x0 = left + k * w;
-    const balls = 13;
-    for (let i = 0; i <= balls; i++) {
-      const t = i / balls;
-      marigold(g, x0 + t * w, top + Math.sin(t * Math.PI) * sag, r, n++);
-    }
-  }
-  // Strands hang from every join, each ending in a pair of mango leaves.
-  for (let k = 0; k <= swags; k++) {
-    const x = left + k * w, len = k % 2 ? 4 : 6;
-    for (let i = 1; i <= len; i++) marigold(g, x, top + i * r * 1.75, r * 0.92, n++);
-    const end = top + (len + 0.6) * r * 1.75;
-    mangoLeaf(g, x - 2 * s, end - 6 * s, 34 * s, 0.35, k);
-    mangoLeaf(g, x + 2 * s, end - 6 * s, 34 * s, -0.35, k + 1);
-  }
-  g.restore();
-  return top + 6.6 * r * 1.75 + 34 * s;   // how far down the toran reaches
-}
-
 // The card: maroon border band printed with butas, cream paper, gold rules, corner mandalas,
-// a toran along the top and a row of small arches along the foot. Returns the inner box.
+// and a row of small arches along the top and the foot. Returns the inner box.
 function background(g, w, h, s) {
   g.fillStyle = MAROON;
   g.fillRect(0, 0, w, h);
@@ -212,28 +139,31 @@ function background(g, w, h, s) {
   mandala(g, w - c, h - c, -1, -1, s);
   g.restore();
 
-  // A row of small cusped arches along the foot, like a temple frieze
-  const fy = h - c - 30 * s, aw = 30 * s;
-  g.save();
-  g.strokeStyle = GOLD;
-  g.lineWidth = 1.3 * s;
-  const fx0 = c + 170 * s, fx1 = w - c - 170 * s, nA = Math.floor((fx1 - fx0) / aw);
-  const start = (w - nA * aw) / 2;
-  g.beginPath();
-  g.moveTo(start, fy + 14 * s); g.lineTo(start + nA * aw, fy + 14 * s);
-  for (let i = 0; i < nA; i++) {
-    const x = start + i * aw;
-    g.moveTo(x, fy + 14 * s);
-    g.quadraticCurveTo(x, fy, x + aw / 2, fy - 8 * s);
-    g.quadraticCurveTo(x + aw, fy, x + aw, fy + 14 * s);
-  }
-  g.stroke();
-  g.fillStyle = GOLD;
-  for (let i = 0; i < nA; i++) { g.beginPath(); g.arc(start + i * aw + aw / 2, fy - 12 * s, 2 * s, 0, Math.PI * 2); g.fill(); }
-  g.restore();
-
-  const toranBottom = toran(g, c + 40 * s, w - c - 40 * s, c + 16 * s, s);
-  return { inner: c, toranBottom, foot: fy - 16 * s };
+  // A row of small cusped arches along the foot, like a temple frieze, and the same row
+  // upside down along the top.
+  const frieze = (fy, dir) => {
+    const aw = 30 * s, fx0 = c + 170 * s, fx1 = w - c - 170 * s, nA = Math.floor((fx1 - fx0) / aw);
+    const start = (w - nA * aw) / 2, base = fy + dir * 14 * s;
+    g.save();
+    g.strokeStyle = GOLD;
+    g.lineWidth = 1.3 * s;
+    g.beginPath();
+    g.moveTo(start, base); g.lineTo(start + nA * aw, base);
+    for (let i = 0; i < nA; i++) {
+      const x = start + i * aw;
+      g.moveTo(x, base);
+      g.quadraticCurveTo(x, fy, x + aw / 2, fy - dir * 8 * s);
+      g.quadraticCurveTo(x + aw, fy, x + aw, base);
+    }
+    g.stroke();
+    g.fillStyle = GOLD;
+    for (let i = 0; i < nA; i++) { g.beginPath(); g.arc(start + i * aw + aw / 2, fy - dir * 12 * s, 2 * s, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  };
+  const fy = h - c - 30 * s, ty = c + 30 * s;
+  frieze(fy, 1);
+  frieze(ty, -1);
+  return { inner: c, top: ty + 16 * s, foot: fy - 16 * s };
 }
 
 function goldRule(g, x, y, width, u) {
@@ -296,7 +226,10 @@ function pieces(L) {
     const w = Math.max(...f.lines.map((l) => measure(g, l, font, track).w));
     return { h: lead * f.lines.length, w, draw: (y, x = cx) => f.lines.forEach((l, i) => put(g, l, x, y + lead * i + m.asc * 1.12, font, fill, { track })) };
   };
+  // gap: fixed space inside a group. section: space between groups, which also takes the
+  // page's spare room, so each group stays tight and the groups spread evenly.
   const gap = (n) => ({ gap: n * u });
+  const section = (n) => ({ gap: n * u, grow: 1 });
   const eyebrow = (str, size = 22) => text(str.toUpperCase(), (z) => FONT.sans(z, 500), size * u, GOLD_DEEP, { track: 6 * u });
   const linked = (item, url) => ({
     ...item,
@@ -304,7 +237,7 @@ function pieces(L) {
   });
   const rule = (width) => ({ h: 24 * u, draw: (y) => goldRule(g, cx, y + 12 * u, width, u) });
   const dot = () => ({ h: 12 * u, draw: (y) => divider(g, cx, y + 6 * u, u) });
-  return { text, gap, eyebrow, linked, rule, dot, u };
+  return { text, gap, section, eyebrow, linked, rule, dot, u };
 }
 
 // Ganesh ji over "॥ श्री गणेशाय नमः ॥".
@@ -321,19 +254,19 @@ function crest(L, u) {
 }
 
 function items(L) {
-  const { text, gap, eyebrow, linked, rule, dot, u } = pieces(L);
+  const { text, gap, section, eyebrow, linked, rule, dot, u } = pieces(L);
   const c = invite.card, events = invite.events, r = c.rsvp;
   const out = [
-    crest(L, u), gap(22),
-    eyebrow(c.heading, 24), gap(18),
-    text(c.hosts, (z) => FONT.italic(z, 400), 40 * u, INK), gap(4),
-    text(c.request, (z) => FONT.italic(z, 300), 27 * u, SOFT, { lines: 2 }), gap(14),
-    text(c.bride, FONT.script, 130 * u, MAROON_DEEP),
-    text(c.brideFamily, (z) => FONT.italic(z, 300), 25 * u, SOFT, { lines: 2 }), gap(6),
-    text('with', (z) => FONT.italic(z, 400), 32 * u, GOLD_DEEP), gap(2),
-    text(c.groom, FONT.script, 130 * u, MAROON_DEEP),
-    text(c.groomFamily, (z) => FONT.italic(z, 300), 25 * u, SOFT, { lines: 2 }), gap(20),
-    rule(Math.min(L.width, 420 * u)), gap(22),
+    crest(L, u), section(26),
+    eyebrow(c.heading, 25), gap(14),
+    text(c.hosts, (z) => FONT.italic(z, 400), 40 * u, INK), gap(6),
+    text(c.request, (z) => FONT.italic(z, 300), 29 * u, SOFT, { lines: 2 }), section(22),
+    text(c.bride, FONT.script, 116 * u, MAROON_DEEP),
+    text(c.brideFamily, (z) => FONT.italic(z, 300), 27 * u, SOFT, { lines: 2 }), gap(10),
+    text('with', (z) => FONT.italic(z, 400), 32 * u, GOLD_DEEP), gap(4),
+    text(c.groom, FONT.script, 116 * u, MAROON_DEEP),
+    text(c.groomFamily, (z) => FONT.italic(z, 300), 27 * u, SOFT, { lines: 2 }), section(22),
+    rule(Math.min(L.width, 420 * u)), section(22),
   ];
   // Up to three events stack in one column; four or more sit two to a row, so the type
   // stays a comfortable size. Every cell is the same: title, date, time, venue.
@@ -342,16 +275,16 @@ function items(L) {
     const where = [e.venue, e.area].filter(Boolean).join(', ');
     const when = cols > 1 ? [dayOf(e), timeOf(e)] : [`${dayOf(e)}  ·  ${timeOf(e)}`];
     const parts = [
-      text(e.title, FONT.script, 72 * u, MAROON, { max: cw }),
-      ...when.map((t) => text(t, (z) => FONT.sans(z, 500), 25 * u, INK, { max: cw })), gap(3),
-      linked(text(where, (z) => FONT.sans(z, 400), 24 * u, SOFT, { lines: 2, max: cw }), directions(e)),
+      text(e.title, FONT.script, 70 * u, MAROON, { max: cw }), gap(2),
+      ...when.map((t) => text(t, (z) => FONT.sans(z, 500), 27 * u, INK, { max: cw })), gap(4),
+      linked(text(where, (z) => FONT.sans(z, 400), 25 * u, SOFT, { lines: 2, max: cw }), directions(e)),
     ];
     return { parts, h: parts.reduce((a, p) => a + (p.gap ?? p.h), 0) };
   };
   const cells = events.map(cell);
   for (let i = 0; i < cells.length; i += cols) {
     const row = cells.slice(i, i + cols), h = Math.max(...row.map((c) => c.h));
-    if (i) out.push(gap(12), dot(), gap(12));
+    if (i) out.push(section(14), dot(), section(14));
     out.push({
       h,
       draw: async (y) => {
@@ -365,19 +298,19 @@ function items(L) {
     });
   }
   const phones = r.phones.join(' --- '), pf = (z) => FONT.sans(z, 500);
-  const phoneLine = text(phones, pf, 26 * u, INK);
+  const phoneLine = text(phones, pf, 27 * u, INK);
   out.push(
-    gap(26), rule(Math.min(L.width, 300 * u)), gap(20),
-    eyebrow('With compliments from', 18), gap(6),
-    text(c.compliments, FONT.script, 66 * u, MAROON), gap(18),
-    eyebrow('RSVP', 20), gap(8),
-    text(r.names, (z) => FONT.sans(z, 500), 26 * u, INK), gap(2),
+    section(24), rule(Math.min(L.width, 300 * u)), section(22),
+    eyebrow('With compliments from', 19), gap(8),
+    text(c.compliments, FONT.script, 66 * u, MAROON), section(20),
+    eyebrow('RSVP', 21), gap(10),
+    text(r.names, (z) => FONT.sans(z, 500), 27 * u, INK), gap(4),
     {
       ...phoneLine,
       // Each number is its own call link.
       draw: (y) => {
         phoneLine.draw(y);
-        const font = pf(26 * u), whole = measure(L.g, phones, font).w;
+        const font = pf(27 * u), whole = measure(L.g, phones, font).w;
         let x = L.cx - whole / 2;
         r.phones.forEach((n) => {
           const w = measure(L.g, n, font).w;
@@ -386,15 +319,15 @@ function items(L) {
         });
       },
     },
-    gap(2),
-    text(r.place, (z) => FONT.sans(z, 400), 24 * u, SOFT),
+    gap(4),
+    text(r.place, (z) => FONT.sans(z, 400), 25 * u, SOFT),
   );
   return out;
 }
 
 // Shrink until the column fits, then let the gaps take most of the spare room.
 async function typeset(g, o, box, s) {
-  const top = box.toranBottom + 14 * s, bottom = box.foot - 18 * s;
+  const top = box.top + 40 * s, bottom = box.foot - 40 * s;
   const width = o.w - (box.inner + 80 * s) * 2;
   let L, list, need;
   for (let k = 1.15, i = 0; i < 40; i++, k *= 0.97) {
@@ -403,11 +336,11 @@ async function typeset(g, o, box, s) {
     need = list.reduce((a, it) => a + (it.gap ?? it.h), 0);
     if (need <= bottom - top) break;
   }
-  const gapSum = list.reduce((a, it) => a + (it.gap ?? 0), 0);
-  const extra = Math.max(0, bottom - top - need), grow = gapSum ? (extra * 0.85) / gapSum : 0;
-  let y = top + (extra - gapSum * grow) / 2;
+  const sectionSum = list.reduce((a, it) => a + (it.grow ? it.gap : 0), 0);
+  const extra = Math.max(0, bottom - top - need), grow = sectionSum ? (extra * 0.9) / sectionSum : 0;
+  let y = top + (extra - sectionSum * grow) / 2;
   for (const it of list) {
-    if (it.gap !== undefined) { y += it.gap * (1 + grow); continue; }
+    if (it.gap !== undefined) { y += it.gap * (it.grow ? 1 + grow : 1); continue; }
     await it.draw(y);
     y += it.h;
   }
@@ -417,7 +350,7 @@ async function typeset(g, o, box, s) {
 export const invitation = {
   id: 'invitation',
   name: 'Shubh Vivah',
-  blurb: 'Maroon and gold, marigolds and Ganesh ji, on one page',
+  blurb: 'Maroon and gold, paisley and Ganesh ji, on one page',
   async draw(g, o) {
     const s = o.w / 1080;
     const box = background(g, o.w, o.h, s);
