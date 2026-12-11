@@ -27,13 +27,13 @@ export const invite = {
 
   // The printed invitation (the PDFs): one page, worded like a traditional card.
   card: {
-    heading: 'Marriage Festivities',
+    heading: 'Wedding Invitation',
     hosts: 'Smt. Sunita Goel & Sh. Sanjay Goel',
-    request: 'Request your gracious presence at the marriage festivities of their daughter',
+    request: 'Request your gracious presence at the wedding of their daughter',
     bride: 'Parushi',
     brideFamily: '(Grand D/o Late Smt. Kusum Lata & Late Sh. Purshotam Das Goel)',
     groom: 'Rishabh',
-    groomFamily: '(S/o Smt. ____________ & Sh. ____________)',
+    groomFamily: '(S/o Smt. Laxmi Mishra & Sh. Shashindra Kumar)',
     compliments: 'Goel Family',
     rsvp: { names: 'Sanjay Goel & Ravi Goel', phones: ['9811196011', '9313802095'], place: 'Gigraj Ravi Kumar, Delhi' },
   },
