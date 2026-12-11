@@ -1,11 +1,9 @@
 // Shubh Vivah: a traditional Indian wedding card. A maroon border printed with gold paisley
 // (buta), mandala corners, a marigold toran across the top, cream paper inside, Ganesh ji
-// on the cover with Shri Ganeshaya Namah, each event's flowers in a gold jharokha arch, and
-// Mojo sitting at the foot of the cover.
+// on the cover with Shri Ganeshaya Namah, and each event's flowers in a gold jharokha arch.
 import { tryLoad, rng, FONT, put } from '../core.js';
 import { typeset } from '../layout.js';
-import ganeshUrl from '../art/ganesh.svg?url';
-import dogMeta from '../../ui/dog.json';
+import ganeshUrl from '../art/ganesh.webp?url';   // Basohli miniature, c. 1730, public domain (art/CREDITS.md)
 
 const MAROON = '#7a1c2c', MAROON_DEEP = '#5e1220', GOLD = '#c99a45', GOLD_DEEP = '#a8742a';
 const PAPER = '#fdf5e4', INK = '#4a2626', SOFT = '#7a5a4c';
@@ -283,16 +281,30 @@ function divider(g, x, y, u) {
   g.restore();
 }
 
-// Cover crest: Ganesh ji over "॥ श्री गणेशाय नमः ॥".
+// Cover crest: Ganesh ji, the Basohli miniature in a thin gold frame, over
+// "॥ श्री गणेशाय नमः ॥".
 function crest(L) {
-  const { g, u, cx } = L, gh = 215 * u, gw = gh * (240 / 244);
-  const mantra = '॥ श्री गणेशाय नमः ॥', size = 30 * u, gapY = 14 * u;
+  const { g, u, cx } = L, gh = 285 * u, gw = gh * (560 / 764);
+  const mantra = '॥ श्री गणेशाय नमः ॥', size = 30 * u, gapY = 34 * u;
   return {
     h: gh + gapY + size * 1.2,
     w: gw,
     draw: async (y) => {
       const img = await tryLoad(ganeshUrl);
-      if (img) g.drawImage(img, cx - gw / 2, y, gw, gh);
+      if (img) {
+        const x = cx - gw / 2;
+        g.save();
+        g.shadowColor = 'rgba(90,40,20,.28)';
+        g.shadowBlur = 16 * u;
+        g.shadowOffsetY = 5 * u;
+        g.drawImage(img, x, y, gw, gh);
+        g.restore();
+        g.strokeStyle = GOLD;
+        g.lineWidth = 2.4 * u;
+        g.strokeRect(x - 6 * u, y - 6 * u, gw + 12 * u, gh + 12 * u);
+        g.lineWidth = 0.9 * u;
+        g.strokeRect(x - 11 * u, y - 11 * u, gw + 22 * u, gh + 22 * u);
+      }
       put(g, mantra, cx, y + gh + gapY + size, `500 ${size}px ${DEVANAGARI}`, MAROON);
     },
   };
@@ -340,31 +352,6 @@ function hero(L, e) {
   };
 }
 
-// Mojo sits on the gold frieze at the foot of the cover, to the left of "See you there"
-// and turned toward it, in a marigold garland like the toran's, with a soft shadow so he
-// sits on the card rather than floating over it.
-async function mojo(g, box, cx, s) {
-  const atlas = await tryLoad(`${V1}dog.webp`);
-  if (!atlas) return;
-  const { fw, fh, cols } = dogMeta, k = dogMeta.strips.idle.start;
-  const dw = 172 * s, kx = dw / fw, dh = fh * kx;
-  const x = cx - 205 * s - 180 * kx, y = box.foot + 2 * s - 227 * kx;   // paws (frame y 227) on the frieze
-  g.save();
-  g.fillStyle = 'rgba(90,40,30,.16)';
-  g.beginPath();
-  g.ellipse(x + 112 * kx, box.foot, 62 * kx, 6 * s, 0, 0, Math.PI * 2);
-  g.fill();
-  g.drawImage(atlas, (k % cols) * fw, ((k / cols) | 0) * fh, fw, fh, x, y, dw, dh);
-  // The garland: marigolds along the neck, from behind the ear round to the chest.
-  const p0 = [97, 90], p1 = [124, 118], p2 = [153, 86];
-  for (let i = 0; i <= 9; i++) {
-    const t = i / 9, u = 1 - t;
-    const fx = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], fy = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1];
-    marigold(g, x + fx * kx, y + fy * kx, 5.6 * kx, i);
-  }
-  g.restore();
-}
-
 export const shubh = {
   id: 'shubh',
   name: 'Shubh Vivah',
@@ -373,7 +360,6 @@ export const shubh = {
     const s = o.w / 1080;
     const box = background(g, o.w, o.h, s);
     const cover = o.page === 'cover' || o.page === 'all';
-    if (o.page === 'cover') await mojo(g, box, o.w / 2, s);
     return typeset(g, {
       colors: { ink: INK, soft: SOFT, eyebrow: GOLD_DEEP, names: MAROON_DEEP, amp: GOLD_DEEP, title: MAROON },
       headerWidth: (L) => L.w * (o.h / o.w < 1.3 ? 0.66 : 0.62),
