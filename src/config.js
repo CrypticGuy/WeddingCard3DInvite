@@ -29,7 +29,7 @@ export const invite = {
   scrollCue: { mouse: 'Scroll to see the events', touch: 'Swipe up to see the events' },
 
   // One entry per celebration, in order. The `id` picks the 3D scene, colours and card
-  // art (mehendi, wedding, reception), so keep those three as they are.
+  // art (haldi, bhaat, mehendi, wedding, reception), so keep those as they are.
   //   start     when it begins, with the venue's offset (+05:30 is India)
   //   end       optional. Without it the card says "6:00 PM onwards", and calendars get
   //             a four hour slot
@@ -42,6 +42,27 @@ export const invite = {
   //             afternoon, golden, sunset, dusk, night
   // The countdown runs to the event flagged `main: true`.
   events: [
+    {
+      id: 'haldi',
+      title: 'Lagan & Haldaat',
+      tagline: 'Lagan, Haldaat, Chaak and Manda',
+      start: '2027-02-08T10:30:00+05:30',
+      end: '2027-02-08T15:00:00+05:30',
+      venue: 'The Anand Vilas by Cherish',
+      address: 'Ashok Vihar, Delhi',
+      maps: '',
+      dress: 'Sunny yellows',
+    },
+    {
+      id: 'bhaat',
+      title: 'Bhaat',
+      tagline: 'An evening of blessings and gifts',
+      start: '2027-02-08T19:00:00+05:30',
+      venue: 'The Anand Vilas by Cherish',
+      address: 'Ashok Vihar, Delhi',
+      maps: '',
+      dress: 'Festive traditional',
+    },
     {
       id: 'mehendi',
       title: 'Mehendi & Sangeet',
@@ -76,3 +97,22 @@ export const invite = {
     },
   ],
 };
+
+// ─────────────────────────────────────────────────────────────
+//  Guest versions: each route (/v1/ to /v5/) shows only the events listed for it.
+//  The share page and PDFs pick one with ?v=v3. Any other page shows every event.
+// ─────────────────────────────────────────────────────────────
+export const versions = {
+  v1: ['haldi', 'bhaat', 'mehendi', 'wedding', 'reception'],
+  v2: ['bhaat', 'mehendi', 'wedding', 'reception'],
+  v3: ['mehendi', 'wedding', 'reception'],
+  v4: ['haldi', 'bhaat', 'wedding', 'reception'],
+  v5: ['reception'],
+};
+
+export const version = (() => {
+  if (typeof location === 'undefined') return null;
+  const asked = new URLSearchParams(location.search).get('v') ?? location.pathname.match(/\/(v\d+)\//)?.[1];
+  return versions[asked] ? asked : null;
+})();
+if (version) invite.events = invite.events.filter((e) => versions[version].includes(e.id));

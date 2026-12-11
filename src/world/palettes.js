@@ -63,6 +63,8 @@ export const PALETTES = {
     },
     // One sky per event, as first designed. Events not named here follow their start time.
     events: {
+      haldi: { top: '#9fd0f2', mid: '#fdeec0', bot: '#fff4d6', sun: '#fff1c8', sunI: 1.6, hemiSky: '#fffbe8', hemiGround: '#f3e8c4', hemiI: 1.4, rim: '#fff6dc' },
+      bhaat: { top: '#7a6ec4', mid: '#e8a7c2', bot: '#ffd3a8', sun: '#ffd9bc', sunI: 1.3, hemiSky: '#f0d8f0', hemiGround: '#f6d4c6', hemiI: 1.4, rim: '#ffd8cc', night: 0.7 },
       mehendi: { top: '#9fdccf', mid: '#cdeed0', bot: '#fff3d2', sun: '#fff4da', sunI: 1.5, hemiSky: '#effff2', hemiGround: '#d7eccd', hemiI: 1.3, rim: '#f0fff2' },
       reception: { top: '#4e4b9c', mid: '#a583d4', bot: '#f7a8c4', sun: '#e8dcff', sunI: 1.15, hemiSky: '#d4ccf6', hemiGround: '#c2a8e0', hemiI: 1.45, rim: '#e0c8ff', night: 1 },
       wedding: { top: '#f38fa8', mid: '#fbbfb4', bot: '#ffe2b0', sun: '#ffdcb0', sunI: 1.55, hemiSky: '#ffe6e2', hemiGround: '#fbdccb', hemiI: 1.35, rim: '#ffe4d6', night: 0.25 },

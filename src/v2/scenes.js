@@ -56,5 +56,5 @@ export const SCENES = {
 };
 
 // Event ids without a painting of their own borrow one.
-const BORROW = { reception: 'sangeet' };
+const BORROW = { reception: 'sangeet', bhaat: 'wedding' };
 export const sceneArt = (id) => (SCENES[id] ? id : BORROW[id] ?? 'wedding');

@@ -45,7 +45,7 @@ function torsoGeo() {
   const color = (x, y, z, c) => {
     const az = Math.abs(z);
     const edge = 0.03 * Math.sin(x * 19 + 1) + 0.02 * Math.sin(x * 41);
-    const saddle = sstep(-0.045 + edge, -0.01 + edge, y - az * 0.1) * sstep(-0.4, -0.34, x) * sstep(0.27, 0.21, x + (y - 0.1) * 0.25);
+    const saddle = sstep(-0.045 + edge, -0.01 + edge, y - az * 0.1) * sstep(-0.4, -0.34, x) * sstep(0.2, 0.14, x + (y - 0.1) * 0.25);
     const belly = sstep(-0.05, -0.1, y + az * 0.12);
     const chest = sstep(0.3, 0.37, x - y * 0.2) * sstep(0.1, 0.03, az - 0.02 - (0.2 - y) * 0.15);
     c.copy(COL.tan);
@@ -229,7 +229,7 @@ export class Beagle {
     // Pose state, driven by the timeline or the scroll rig
     Object.assign(this, {
       walk: 0, gait: 0, sit: 1, wag: 0.8, pant: 1, crouch: 0, lean: 0, shake: 0,
-      lookYaw: 0, lookPitch: 0, hop: 0, tilt: 0,
+      lookYaw: 0, lookPitch: 0, aimYaw: 0, aimPitch: 0, hop: 0, tilt: 0,
       phase: 0, earV: [0, 0], earA: [0, 0], blinkAt: 2, blink: 0, _hp: 0,
     });
   }
@@ -329,7 +329,10 @@ export class Beagle {
     };
     // The same grid as a coloured, non-indexed sheet, so paint(u, v) can draw piping,
     // lapels and a shirt front straight into the vertex colours.
-    const coat = (bag, at, grid, paint, lift = () => 0.016) => {
+    // Jackets float just off the skin, and a little further at the hem, where the back
+    // curves most and the coarse sheet would otherwise dip under the fur.
+    const hem = (v) => 0.016 + 0.014 * sstep(0.55, 1, v);
+    const coat = (bag, at, grid, paint, lift = (u, v) => hem(v)) => {
       const pos = [], col = [], idx = [], c = new THREE.Color(), nu = COLS.length - 1;
       let out = null;
       ROWS.forEach((v, j) => COLS.forEach((u, i) => {
@@ -378,14 +381,35 @@ export class Beagle {
     const WED = jacketGrid({ top: [-0.02, 0.25], bottom: [0.64, -0.11] });
     const REC = jacketGrid({ top: [0.06, 0.26], bottom: [0.65, -0.1], open: 0.35, from: 0.7 });
     this.outfits = {
-      // The start and the end: a blush vest with cream piping and a blush collar
+      // The start and the end: a red vest with cream piping, gold buttons and a red collar
       collar: [piece(this.body, [0.4, 0.1, 0], (b, rel) => {
-        coat(b, [0.4, 0.1, 0], HERO, piped(P.blush, P.cream, 0.035));
+        coat(b, [0.4, 0.1, 0], HERO, piped('#d9475a', P.cream, 0.035));
         buttons(b, rel, HERO, [0.55, 0.75], P.gold, 0.016);
-        band(b, [0.4, 0.1, 0], P.blushDeep, -0.01, 0.045, DROP, P.blush);
+        band(b, [0.4, 0.1, 0], '#b83246', -0.01, 0.045, DROP, '#e86a7a');
       })],
+      // Lagan & Haldaat: a cream kurta jacket with butter piping, a few haldi smudges from
+      // the ceremony, and a yellow gamcha round the neck
+      haldi: [
+        piece(this.body, [0.4, 0.1, 0], (b, rel) => {
+          coat(b, [0.4, 0.1, 0], MEH, piped('#fff6e2', P.mustard, 0.025));
+          for (const [e, v, r] of [[0.2, 0.3, 0.03], [0.34, 0.55, 0.024], [0.12, 0.7, 0.02], [0.42, 0.2, 0.026]]) {
+            b.ball(rel(on(MEH, e, v, 0.022, 1)), r, '#ffd968', [1, 1, 0.4], 0);
+          }
+          b.ball(rel(on(MEH, 0.28, 0.4, 0.022, -1)), 0.028, '#ffd968', [1, 1, 0.4], 0);
+          buttons(b, rel, MEH, [0.5, 0.68], P.gold, 0.015);
+          band(b, [0.4, 0.1, 0], '#ffdf7a', -0.01, 0.06, DROP, '#fff1c4');
+        }),
+      ],
+      // Bhaat: a coral bandhgala with gold buttons and a cream collar
+      bhaat: [
+        piece(this.body, [0.4, 0.1, 0], (b, rel) => {
+          coat(b, [0.4, 0.1, 0], WED, (e, v) => (v > 0.872 ? P.cream : e < 0.03 ? P.gold : v < 0.5 ? '#ffbfa8' : '#ffb39b'));
+          buttons(b, rel, WED, [0.42, 0.56, 0.7], P.gold);
+          band(b, [0.4, 0.1, 0], P.cream, -0.01, 0.06, DROP, P.gold);
+        }),
+      ],
       // Mehendi & Sangeet: a mustard kurta jacket with mint piping and little mirror-work
-      // dots, a marigold garland and a pastel mustard pagdi
+      // dots and a marigold garland
       mehendi: [
         piece(this.body, [0.4, 0.1, 0], (b, rel) => {
           coat(b, [0.4, 0.1, 0], MEH, piped(P.mustard, P.mint, 0.02));
@@ -397,34 +421,51 @@ export class Beagle {
           for (let i = 0; i < n; i++) b.ball(rel(onSkin(...around((i / n) * Math.PI * 2, 0.02, 0.3), 0.045)), 0.034, cols[i % 4], [1, 1, 1], 0);
           b.ball(rel(onSkin(...around(0, -0.04, 0.3), 0.06)), 0.03, P.pink, [1, 1.5, 1], 0);
         }),
-        piece(this.head, CROWN, (b) => {
-          turban(b, P.mustard, P.pink, 0.92);
-          b.ball([0.18, 0.02, 0], 0.03, P.pink, [1, 1, 1], 1);
-        }),
       ],
-      // Wedding: a peach sherwani with gold piping and buttons, a cream mandarin collar,
-      // a pink pocket square, and a peach safa with a tiny kalgi
+      // Wedding, as a Punjabi groom: an ivory sherwani with a faint self-pattern, bronze-gold
+      // buttons and a mandarin collar, and a maroon safa with a puffed fan on top, a white
+      // kalgi plume over a jewelled brooch, and its tail falling down the back
       wedding: [
         piece(this.body, [0.4, 0.1, 0], (b, rel) => {
-          coat(b, [0.4, 0.1, 0], WED, (e, v) => (e < 0.03 || v > 0.872 ? P.gold : v < 0.5 ? '#ffd6b8' : '#ffcaa6'));
-          buttons(b, rel, WED, [0.45, 0.6, 0.75], P.gold);
-          // A pink pocket square peeking out of a gold-edged breast pocket
-          const [o, d] = WED(0.17, 0.48), q = onSkin(o, d, 0.016), n = d.clone();
-          const up = V(0, 1, 0).addScaledVector(n, -n.y).normalize();
-          const m = new THREE.Matrix4().makeBasis(up.clone().cross(n), up, n);
-          const at = (x, y, z) => V(x, y, z).applyMatrix4(m).add(q);
-          const flat = (p, r) => new THREE.Matrix4().copy(m).setPosition(...rel(at(...p))).multiply(xf([0, 0, 0], r, [1, 1, 0.35]));
-          b.add(new THREE.ConeGeometry(0.016, 0.034, 4), P.pink, flat([-0.01, 0.014, 0.004], [0, 0, 0.3]), '#ffe1ea');
-          b.add(new THREE.ConeGeometry(0.016, 0.03, 4), '#ffb3c6', flat([0.01, 0.012, 0.004], [0, 0, -0.3]), '#ffe1ea');
-          b.add(new THREE.BoxGeometry(0.06, 0.011, 0.012), P.gold, flat([0, 0, 0.004], [0, 0, 0]));
-          band(b, [0.4, 0.1, 0], P.cream, -0.01, 0.06, DROP, P.gold);
+          coat(b, [0.4, 0.1, 0], WED, (e, v) => {
+            if (v > 0.872) return '#f6ecd6';                     // collar
+            if (e < 0.025) return '#e6d2a4';                     // front edge
+            const k = (Math.round(e * 22) + Math.round(v * 12)) % 2;
+            return k ? '#fbf4e4' : '#f5ead2';                    // a soft woven check
+          });
+          buttons(b, rel, WED, [0.3, 0.42, 0.54, 0.66, 0.78], '#c9a25c', 0.015);
+          band(b, [0.4, 0.1, 0], '#f8f0de', -0.01, 0.07, DROP, '#e6d2a4');
         }),
         piece(this.head, CROWN, (b) => {
-          turban(b, P.peach, P.peachWrap);
-          b.ball([0.2, 0.03, 0], 0.034, P.pink, [0.7, 1, 1], 1);                       // jewel
-          b.add(new THREE.ConeGeometry(0.028, 0.2, 6), P.cream, xf([0.15, 0.15, 0], [0, 0, 0.55]), '#ffffff');   // kalgi plume
-          b.ball([0.205, 0.09, 0], 0.016, P.gold, [1, 1, 1], 0);
-          b.add(new THREE.BoxGeometry(0.05, 0.22, 0.12), P.peach, xf([-0.23, -0.1, 0], [0, 0, -0.25]), P.peachWrap);   // the turra down the back
+          const maroon = '#a8243a', wrap = '#bd3045', light = '#cc4458';
+          // A smooth, high safa: a full dome over the turban base, with one diagonal wrap
+          b.ball([0, -0.01, 0], 0.212, maroon, [1.12, 0.62, 0.98], 2, wrap);
+          b.ball([-0.03, 0.07, 0], 0.18, maroon, [1.1, 0.7, 0.95], 2, light);
+          b.add(new THREE.TorusGeometry(0.2, 0.024, 6, 22), wrap, xf([0, 0.0, 0], [Math.PI / 2, -0.32, 0], [1.1, 0.95, 1]));
+          // The turla: a puffed fan of fabric rising at the top of the back
+          for (let i = 0; i < 7; i++) {
+            const a = -0.6 + (i / 6) * 1.2;
+            b.ball([-0.12 + Math.cos(a) * 0.01, 0.19 + Math.cos(a) * 0.07, Math.sin(a) * 0.11], 0.075, i % 2 ? maroon : light, [0.5, 1.1, 0.45], 1);
+          }
+          // Brooch: a silver setting with a red stone, ringed in small white stones, and a drop
+          const B = [0.215, 0.06, 0];
+          b.ball(B, 0.048, '#eef1f7', [0.55, 1.15, 1], 1);
+          b.ball([B[0] + 0.02, B[1], 0], 0.021, '#d33a4f', [1, 1, 1], 1);
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            b.ball([B[0] + 0.016, B[1] + Math.sin(a) * 0.044, Math.cos(a) * 0.038], 0.009, '#ffffff', [1, 1, 1], 0);
+          }
+          b.ball([B[0] + 0.01, B[1] - 0.07, 0], 0.016, '#eef1f7', [1, 1.5, 1], 0);
+          // Kalgi: a full white feather rising from behind the brooch and curling back
+          for (let i = 0; i < 12; i++) {
+            const k = i / 11, w = Math.sin(Math.min(1, k * 1.4 + 0.15) * Math.PI) * 0.6 + 0.4;
+            const x = 0.2 - k * 0.09 - k * k * 0.07, y = 0.12 + k * 0.3;
+            for (const side of [-1, 0, 1]) {
+              b.ball([x - 0.006 * Math.abs(side), y - 0.01 * Math.abs(side), side * 0.026 * w], 0.03 * w + 0.008, side ? '#f6f4ef' : '#ffffff', [0.8, 1.25, 0.8], 1);
+            }
+          }
+          // The tail of the safa down the back of the neck
+          b.add(new THREE.BoxGeometry(0.035, 0.28, 0.13), maroon, xf([-0.235, -0.13, 0], [0, 0, -0.28]), wrap);
         }),
       ],
       // Reception: a powder-blue tuxedo with satin lavender lapels over a white shirt
@@ -437,7 +478,7 @@ export class Beagle {
             if (v < 0.62 && e < shirt(v)) return '#fffaf2';
             if (v < 0.68 && e < lapel(v)) return '#cbb9f2';
             return e < 0.02 ? P.powderDeep : '#bad2f7';
-          }, (e, v) => 0.016 + (v < 0.68 && Math.min(e, 1 - e) < lapel(v) ? 0.006 : 0));
+          }, (e, v) => hem(v) + (v < 0.68 && Math.min(e, 1 - e) < lapel(v) ? 0.006 : 0));
           buttons(b, rel, REC, [0.74], '#fff8ea', 0.016);
           // Boutonniere on the left lapel: a pink rose on a mint leaf
           const o = rel(on(REC, 0.12, 0.22, 0.03));
@@ -558,8 +599,8 @@ export class Beagle {
 
     // Head stays level, then adds its own look direction and any tug shake.
     const shake = S(t * 34) * 0.32 * this.shake;
-    this.neck.rotation.z = -this.body.rotation.z * 0.92 + this.lookPitch + S(ph * 2) * 0.03 * walk;
-    this.neck.rotation.y = this.lookYaw + shake;
+    this.neck.rotation.z = -this.body.rotation.z * 0.92 + this.lookPitch + this.aimPitch + S(ph * 2) * 0.03 * walk;
+    this.neck.rotation.y = this.lookYaw + this.aimYaw + shake;
     this.neck.rotation.x = this.tilt + shake * 0.5;
 
     // Tail

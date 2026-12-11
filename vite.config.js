@@ -17,6 +17,9 @@ export default defineConfig({
         main: resolve('index.html'),
         versions: resolve('versions/index.html'),
         share: resolve('share/index.html'),
+        // The watercolour storybook drafts, kept for review
+        watercolor: resolve('watercolor/index.html'),
+        'watercolor-tap': resolve('watercolor-tap/index.html'),
         ...Object.fromEntries(versions.map((v) => [v, resolve(v, 'index.html')])),
       },
     },

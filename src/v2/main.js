@@ -38,7 +38,7 @@ if (matchMedia('(pointer: coarse)').matches) $('#tap .label').textContent = 'Tap
 const story = $('#story');
 renderStory(story, withDog);
 startCountdown(story);
-document.title = `${invite.couple.first} & ${invite.couple.second}`;
+document.title = `${invite.couple.first} Weds ${invite.couple.second}`;
 
 const events = invite.events;
 const extras = mountExtras({ withDog });

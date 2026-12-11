@@ -15,10 +15,12 @@ import { PALETTES, paletteName } from './world/palettes.js';
 const $ = (s, r = document) => r.querySelector(s);
 const html = document.documentElement;
 const params = new URLSearchParams(location.search);
+// Art and music live in public/v1/; every guest version (/v1/ to /v5/) loads them from there.
+const V1 = '../v1/';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const device = detectDevice(params);
 const small = device.preset?.smallArt;
-const audio = new Music(invite.music ? `${invite.music}${device.preset?.lowMusic ? '-lo' : ''}.mp3` : '');
+const audio = new Music(invite.music ? `${V1}${invite.music}${device.preset?.lowMusic ? '-lo' : ''}.mp3` : '');
 
 // Reached from the versions page: offer the way back. Guests never see this.
 $('#versions').hidden = !params.has('review');
@@ -34,7 +36,7 @@ if (matchMedia('(pointer: coarse)').matches) $('#tap .label').textContent = 'Tap
 const story = $('#story');
 renderStory(story);
 startCountdown(story);
-document.title = `${invite.couple.first} & ${invite.couple.second}`;
+document.title = `${invite.couple.first} Weds ${invite.couple.second}`;
 
 const chapters = [...document.querySelectorAll('.chapter')];
 const extras = mountExtras();
@@ -121,7 +123,7 @@ function setActive(i) {
 function loadArt(i) {
   const img = chapters[i]?.querySelector('img[data-art]');
   if (!img || img.src) return;
-  img.src = `${img.dataset.art}${small ? '-s' : ''}.webp`;
+  img.src = `${V1}${img.dataset.art}${small ? '-s' : ''}.webp`;
 }
 
 function buildDots() {
@@ -177,7 +179,7 @@ async function loadCardImage() {
     const i = new Image();
     i.onload = () => res(i);
     i.onerror = () => res(null);
-    i.src = `art/card${small ? '-s' : ''}.webp`;
+    i.src = `${V1}art/card${small ? '-s' : ''}.webp`;
   });
 }
 
@@ -206,7 +208,10 @@ async function boot() {
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     world.pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    world.lookAt(e.clientX, e.clientY);
   }, { passive: true });
+  // A click or a tap anywhere on the page catches the dog's eye too (phones have no hover).
+  addEventListener('pointerdown', (e) => world.lookAt(e.clientX, e.clientY), { passive: true });
 
   const intro = createIntro(world, {
     onReveal: () => { $('#intro').classList.add('reading'); },

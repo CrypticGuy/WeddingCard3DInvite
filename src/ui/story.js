@@ -89,7 +89,7 @@ export function letters(s) {
 
 // Card art per event id, from public/v1/art/spray-<name>.webp. The reception shares the
 // lantern spray first painted for the sangeet.
-const SPRAY = { mehendi: 'mehendi', wedding: 'wedding', reception: 'sangeet' };
+const SPRAY = { haldi: 'haldi', bhaat: 'bhaat', mehendi: 'mehendi', wedding: 'wedding', reception: 'sangeet' };
 const PIN = '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
 
 function eventCard(e, i) {
@@ -129,14 +129,14 @@ export function renderStory(root) {
   const n = invite.events.length;
   const list = invite.events.map((e, i) => `
     <li><button type="button" data-go="${i + 1}">
-      <span class="d">${part(dateOf(e), { day: 'numeric', month: 'short' })}</span>
+      <span class="d">${part(dateOf(e), { day: 'numeric', month: 'short' })}<small>${timeRange(e)}</small></span>
       <span class="t">${esc(e.title)}</span>
     </button></li>`).join('');
 
   root.innerHTML = `
   <section class="chapter hero" id="top" data-chapter="0" aria-label="${esc(first)} and ${esc(second)}">
     <div class="hero-in">
-      <p class="eyebrow r1">Save the dates</p>
+      <p class="eyebrow r1">${n > 1 ? 'Save the dates' : 'Save the date'}</p>
       <h1 aria-label="${esc(first)} and ${esc(second)}">
         <span class="nm">${letters(first)}</span>
         <em class="amp" aria-hidden="true">&amp;</em>
@@ -157,7 +157,7 @@ export function renderStory(root) {
       </div>
       <ol class="mini r3">${list}</ol>
       <div class="actions r4">
-        <button class="btn" type="button" id="ics">Save all dates</button>
+        <button class="btn" type="button" id="ics">${n > 1 ? 'Save all dates' : 'Save the date'}</button>
         <button class="btn ghost" type="button" data-go="0">Back to the start</button>
       </div>
       <p class="note r5">${esc(invite.closingNote)}</p>

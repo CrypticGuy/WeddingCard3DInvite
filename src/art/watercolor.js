@@ -169,6 +169,7 @@ export const SPRAYS = {
   sangeet: { big: ['lilac', 'blush'], small: 'lilac', leaf: SAGE },
   wedding: { big: ['blush', 'peach'], small: 'ivory', leaf: SAGE },
   reception: { big: ['lilac', 'blush'], small: 'lilac', leaf: SAGE },
+  bhaat: { big: ['peach', 'blush'], small: 'butter', leaf: LEAF },
 };
 
 // A diagonal corner spray for the event cards.

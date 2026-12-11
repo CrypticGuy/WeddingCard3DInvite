@@ -448,6 +448,7 @@ export class World {
     if (this.introBlend < 1 && this.introDrivesDog) {
       const k = smoother(this.introBlend);
       dog.placeOnRing(R, this.intro.psi * (1 - k), lerp(this.intro.heading, this.heading, k));
+      this.aimDog(dt, t);
       dog.update(dt, t);
       return;
     }
@@ -469,6 +470,7 @@ export class World {
     this.heading = damp(this.heading, want, 7, dt);
     dog.lookYaw = damp(dog.lookYaw, backing ? -0.45 : moving ? 0 : -0.2 + this.pointerS.x * 0.3, 4, dt);
     dog.lookPitch = damp(dog.lookPitch, backing ? -0.16 : this.pointerS.y * -0.14 + 0.08 * (1 - moving), 4, dt);
+    this.aimDog(dt, t, backing ? 0 : 1);
     dog.tilt = damp(dog.tilt, moving ? 0 : Math.sin(t * 0.45) * 0.14, 3, dt);
     dog.crouch = damp(dog.crouch, this.back * 0.42, 6, dt);
     dog.lean = damp(dog.lean, 0, 6, dt);
@@ -479,6 +481,28 @@ export class World {
     dog.placeOnRing(R, (-0.75 / R) * (1 - (this.wide ?? 0)), this.heading);
     dog.root.rotation.z = 0;
     dog.update(dt, t);
+  }
+
+  // The pup watches the pointer, or the last tap, for a few seconds after it moves: the
+  // head turns toward it and lifts when it is above, on top of whatever pose it is in.
+  aimDog(dt, t, k = 1) {
+    const dog = this.dog;
+    const watch = this.watchK = damp(this.watchK ?? 0, t - (this.lookT ?? -99) < 4 ? k : 0, 3, dt);
+    let yaw = 0, pitch = 0;
+    if (watch > 0.001) {
+      const h = dog.head.getWorldPosition(this._head ??= new THREE.Vector3()).project(this.camera);
+      const dx = (this.lookNdc.x - h.x) * this.camera.aspect, dy = this.lookNdc.y - h.y;
+      yaw = (clamp(dx * 0.7, -0.7, 0.7) - dog.lookYaw) * watch;
+      pitch = (clamp(dy * 0.8 + 0.04, -0.22, 0.5) - dog.lookPitch) * watch;
+    }
+    dog.aimYaw = damp(dog.aimYaw, yaw, 6, dt);
+    dog.aimPitch = damp(dog.aimPitch, pitch, 6, dt);
+  }
+
+  // Where the pup should look: a point on screen, in CSS pixels.
+  lookAt(x, y) {
+    (this.lookNdc ??= new THREE.Vector2()).set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+    this.lookT = this.now ?? 0;
   }
 
   petTheDog() {
@@ -499,6 +523,7 @@ export class World {
   }
 
   frame(dt, t) {
+    this.now = t;
     shared.uTime.value = t;
     if (this.post) this.post.uniforms.uTime.value = t % 10;
     this.petals.material.uniforms.uTime.value = t;

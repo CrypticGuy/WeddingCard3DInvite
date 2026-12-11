@@ -38,7 +38,7 @@ export function renderStory(root, withDog = true) {
   const n = invite.events.length;
   const list = invite.events.map((e, i) => `
     <li><button type="button" data-go="${i + 1}">
-      <span class="d">${part(dateOf(e), { day: 'numeric', month: 'short' })}</span>
+      <span class="d">${part(dateOf(e), { day: 'numeric', month: 'short' })}<small>${timeRange(e)}</small></span>
       <span class="t">${esc(e.title)}</span>
     </button></li>`).join('');
 

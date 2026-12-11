@@ -9,6 +9,10 @@ export const R = 9;
 // blossom, by event id (src/config.js). An id not listed here gets the start meadow.
 export const ZONES = {
   start: { ground: '#bfe8c4', grass: '#a8e0b0', flowers: ['#ffc9d6', '#ffe0a8', '#fff3f6', '#d9c8f5'], trees: ['#ffc4d6', '#ffd9e4'] },
+  // Lagan & Haldaat: butter yellow and marigold for the haldi morning
+  haldi: { ground: '#f6e7ac', grass: '#efdc8e', flowers: ['#ffcf7a', '#fff6e0', '#ffc29a', '#ffe08a'], trees: ['#fff0b0', '#ffe2a0', '#d7f2c8'] },
+  // Bhaat: apricot and rose for the evening of gifts
+  bhaat: { ground: '#fbd6c6', grass: '#f6c6b2', flowers: ['#ffb9a3', '#fff0e6', '#ffcf7a', '#f7a9bf'], trees: ['#ffc8b4', '#ffd9c2', '#ffe0a8'] },
   // Mehendi & Sangeet: henna greens with marigold and lilac blooms
   mehendi: { ground: '#addfb0', grass: '#94d6a3', flowers: ['#fff6e8', '#ffd0dc', '#ffd98a', '#e3d3fb'], trees: ['#b8e6c4', '#d7f2c8', '#fff0b0'] },
   wedding: { ground: '#fbcdd5', grass: '#f8bcc8', flowers: ['#ff9db4', '#fff0ee', '#ffc9a8', '#f7d98c'], trees: ['#ffb3c7', '#ffd0d8'] },

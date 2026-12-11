@@ -8,10 +8,10 @@ import dogMeta from '../v2/dog.json';
 
 // Resolved from the page, so /v1/, /v2/ and the site root all find the same files.
 const asset = (path) => new URL(path, location.href).href;
-const SPRAY = { mehendi: 'mehendi', wedding: 'wedding', reception: 'sangeet' };
+const SPRAY = { haldi: 'haldi', bhaat: 'bhaat', mehendi: 'mehendi', wedding: 'wedding', reception: 'sangeet' };
 const W = 1240, H = 1754;      // A4 at 150 dots per inch
 const INK = '#4f3a3f', SOFT = '#7c666a', ROSE = '#a4596a', GOLD = '#b48d4e', PAPER = '#fbf5ea';
-const ACCENT = { mehendi: '#4f8a68', wedding: ROSE, reception: '#5f74b0' };
+const ACCENT = { haldi: '#a8741a', bhaat: '#b45f4c', mehendi: '#4f8a68', wedding: ROSE, reception: '#5f74b0' };
 
 const load = (src) => new Promise((res, rej) => {
   const i = new Image();
