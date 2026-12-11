@@ -161,7 +161,7 @@ export const meadow = {
   async draw(g, o) {
     await background(g, o.w, o.h);
     const s = o.w / 1080, tall = o.h / o.w;
-    await typeset(g, {
+    return typeset(g, {
       colors: { ink: INK, soft: SOFT, eyebrow: GOLD, names: ROSE, amp: GOLD, title: ROSE },
       rule,
       divider,

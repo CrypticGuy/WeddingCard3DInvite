@@ -149,6 +149,10 @@ export const endOf = (e) => { const d = e.end ? new Date(e.end) : null; return d
 export const time = (e) => { const end = endOf(e); return end ? `${clock(dateOf(e))} to ${clock(end)}` : `${clock(dateOf(e))} onwards`; };
 export const couple = () => `${invite.couple.first} & ${invite.couple.second}`;
 export const mainEvent = () => invite.events.find((e) => e.main) ?? invite.events[invite.events.length - 1];
+// Directions in Google Maps: the event's own pin if it has one, else a route to the venue.
+// On phones this opens the Maps app straight into directions.
+export const directions = (e) => e.maps || e.mapUrl
+  || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([e.venue, e.address].filter(Boolean).join(', ')).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 export const year = () => part(dateOf(mainEvent()), { year: 'numeric' });
 
 // ── Output ───────────────────────────────────────────────────
@@ -156,34 +160,48 @@ export const year = () => part(dateOf(mainEvent()), { year: 'numeric' });
 export const jpeg = (canvas) => new Promise((res) => { canvas.toBlob(res, 'image/jpeg', 0.9); });
 
 // A PDF with one full-bleed JPEG per page. Small enough not to need a PDF library.
-// pages: [{ blob, width, height }] in pixels; each page is A4 portrait.
+// pages: [{ blob, width, height, links? }] in pixels; each page is A4 portrait. links are
+// [{ x, y, w, h, url }] in the same pixels, and become tappable areas on the page.
 export async function pdfOf(pages, title) {
   const enc = new TextEncoder();
   const pw = 595.28, ph = 841.89;
   const body = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
-  const safe = title.replace(/[^\x20-\x7e]/g, '').replace(/([()\\])/g, '\\$1');
-  const n = pages.length, info = 3 + n * 3, chunks = [], offsets = [];
-  let size = 0;
+  const text = (str) => `(${str.replace(/[^\x20-\x7e]/g, '').replace(/([()\\])/g, '\\$1')})`;
+  const chunks = [], offsets = [];
+  let size = 0, next = 3;
   const add = (p) => {
     const bytes = typeof p === 'string' ? enc.encode(p) : p;
     chunks.push(bytes);
     size += bytes.length;
   };
-  const object = (k, text) => { offsets[k] = size; add(`${k} 0 obj\n${text}\nendobj\n`); };
+  const object = (k, str) => { offsets[k] = size; add(`${k} 0 obj\n${str}\nendobj\n`); };
+  // Object numbers: each page, its image, its contents, then one per link.
+  const plan = pages.map((p) => {
+    const o = next;
+    next += 3 + (p.links?.length ?? 0);
+    return o;
+  });
+  const info = next;
 
   add('%PDF-1.4\n');
   object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${n} >>`);
+  object(2, `<< /Type /Pages /Kids [${plan.map((o) => `${o} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   for (const [i, p] of pages.entries()) {
-    const o = 3 + i * 3, image = new Uint8Array(await p.blob.arrayBuffer());
-    object(o, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${o + 1} 0 R >> >> /Contents ${o + 2} 0 R >>`);
+    const o = plan[i], image = new Uint8Array(await p.blob.arrayBuffer());
+    const links = p.links ?? [], kx = pw / p.width, ky = ph / p.height;
+    const annots = links.length ? ` /Annots [${links.map((_, j) => `${o + 3 + j} 0 R`).join(' ')}]` : '';
+    object(o, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${o + 1} 0 R >> >> /Contents ${o + 2} 0 R${annots} >>`);
     offsets[o + 1] = size;
     add(`${o + 1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n`);
     add(image);
     add('\nendstream\nendobj\n');
     object(o + 2, `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    links.forEach((l, j) => {
+      const r = [l.x * kx, ph - (l.y + l.h) * ky, (l.x + l.w) * kx, ph - l.y * ky].map((v) => v.toFixed(2)).join(' ');
+      object(o + 3 + j, `<< /Type /Annot /Subtype /Link /Rect [${r}] /Border [0 0 0] /A << /S /URI /URI ${text(l.url)} >> >>`);
+    });
   }
-  object(info, `<< /Title (${safe}) >>`);
+  object(info, `<< /Title ${text(title)} >>`);
   const xref = size;
   add(`xref\n0 ${info + 1}\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
   add(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);

@@ -1,6 +1,6 @@
 // Letterpress: a deckle-edged cotton card on linen, deep ink pressed into the paper,
 // fine gold rules. Type only, so it works for any event.
-import { ART, tryLoad, rng, FONT, put, inWords } from '../core.js';
+import { ART, tryLoad, rng } from '../core.js';
 import { typeset } from '../layout.js';
 
 const INK = '#3a2c2a', SOFT = '#6f5d55', GOLD = '#a27b3c', LINEN = '#ded2c0';
@@ -106,24 +106,6 @@ async function background(g, w, h) {
   g.restore();
 }
 
-// Event pages: a large italic numeral inside a gold ring.
-function hero(L, e, i) {
-  const { g, u, cx } = L, r = 92 * u;
-  return {
-    h: r * 2,
-    draw: (y) => {
-      g.save();
-      g.strokeStyle = GOLD;
-      g.lineWidth = 1.6 * u;
-      g.beginPath(); g.arc(cx, y + r, r, 0, Math.PI * 2); g.stroke();
-      g.lineWidth = 0.8 * u;
-      g.beginPath(); g.arc(cx, y + r, r - 8 * u, 0, Math.PI * 2); g.stroke();
-      g.restore();
-      put(g, inWords(i + 1).replace(/^./, (c) => c.toUpperCase()), cx, y + r + 16 * u, FONT.italic(48 * u), INK, { impress: 'rgba(255,255,255,.7)' });
-    },
-  };
-}
-
 export const letterpress = {
   id: 'letterpress',
   name: 'Letterpress',
@@ -131,13 +113,12 @@ export const letterpress = {
   async draw(g, o) {
     await background(g, o.w, o.h);
     const s = o.w / 1080;
-    await typeset(g, {
+    return typeset(g, {
       colors: { ink: INK, soft: SOFT, eyebrow: GOLD, names: INK, amp: GOLD, title: INK },
       impress: 'rgba(255,255,255,.55)',
       headerWidth: (L) => L.w * (o.h / o.w < 1.3 ? 0.7 : 0.66),
       rule: goldRule,
       divider,
-      hero,
       // Keep clear of the double frame.
       frame: (w, h) => ({ side: Math.max(118 * s, w * 0.11), top: Math.max(h * (h / w > 1.6 ? 0.095 : 0), 120 * s), bottom: Math.max(h * (h / w > 1.6 ? 0.105 : 0), 120 * s) }),
     }, o);

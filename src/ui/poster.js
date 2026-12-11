@@ -101,8 +101,6 @@ async function paint({ withDog }) {
       ty += 30;
       write(g, line, textX, ty, '400 22px "Jost Variable", sans-serif', SOFT, L);
     }
-    ty += 38;
-    write(g, `Wear: ${e.dress}`, textX, ty, 'italic 300 25px "Fraunces Variable", Georgia, serif', SOFT, L);
   }
 
   write(g, invite.closingTitle, mid, 1620, '74px "Imperial Script", cursive', ROSE);

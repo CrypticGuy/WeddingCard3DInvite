@@ -200,7 +200,7 @@ export const lanterns = {
   async draw(g, o) {
     background(g, o.w, o.h);
     const s = o.w / 1080, tall = o.h / o.w;
-    await typeset(g, {
+    return typeset(g, {
       colors: { ink: IVORY, soft: SOFT, eyebrow: GOLD_SOLID, names: gold, amp: GOLD_SOLID, title: gold },
       glow: (u) => ['rgba(255,190,110,.45)', 22 * u],
       rule: goldRule,

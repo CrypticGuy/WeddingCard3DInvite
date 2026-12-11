@@ -1,8 +1,8 @@
 // Typesetting shared by every design. A design supplies colours, ornaments and a background;
 // this file decides where the words go. Layout depends only on the canvas shape and on
-// how many events there are (three or four look right), never on which events they are.
+// how many events there are (one to five), never on which events they are.
 import {
-  FONT, put, measure, fitLines, wrap, invite, dateOf, dateSpan, part, timeOfDay, time, couple, inWords,
+  FONT, put, measure, fitLines, wrap, invite, dateOf, dateSpan, part, timeOfDay, time, couple, directions,
 } from './core.js';
 
 // ── Items: things with a height that draw themselves at a given top ──
@@ -38,6 +38,19 @@ function column(items) {
         await i.draw(y, x, align);
         y += i.h;
       }
+    },
+  };
+}
+
+// Makes an item tappable in the PDF: where it lands is recorded in L.links, and the PDF
+// writer turns each into a link (here, directions in Google Maps).
+function linked(L, item, url) {
+  return {
+    ...item,
+    draw: async (y, x = L.cx, align = 'center') => {
+      await item.draw(y, x, align);
+      const left = align === 'center' ? x - item.w / 2 : align === 'left' ? x : x - item.w, pad = 10 * L.u;
+      L.links.push({ x: left - pad, y: y - pad, w: item.w + pad * 2, h: item.h + pad * 2, url });
     },
   };
 }
@@ -105,7 +118,9 @@ function header(L, { maxW, stacked, tight }) {
     const str = s.toUpperCase(), size = fitLines(L.g, str, (z) => FONT.sans(z, 500), 23 * u, maxW, { track: 7 * u }).size;
     return line(L, str, FONT.sans(size, 500), c.eyebrow, { track: 7 * u, ...im });
   };
+  const crest = T.crest?.(L);
   return [
+    ...(crest ? [crest, gap((tight ? 20 : 30) * u, 1, 60 * u)] : []),
     eyebrow(invite.cardIntro),
     gap((tight ? 22 : 34) * u, 1, 70 * u),
     names(L, maxW, stacked),
@@ -147,7 +162,7 @@ function eventSlots(L, e, width, detail, side = false) {
   const when = `${longDate(e)}  ·  ${time(e)}`;
   slots.date = line(L, when, FONT.sans(fit(when, FONT.sans, 28 * u).size), c.ink, im);
   const v = fit(e.venue, FONT.sans, 26 * u, { maxLines: 2, min: 0.8 });
-  slots.venue = block(L, v.lines, FONT.sans(v.size), c.soft, 6 * u, im);
+  slots.venue = linked(L, block(L, v.lines, FONT.sans(v.size), c.soft, 6 * u, im), directions(e));
   return slots;
 }
 
@@ -172,22 +187,18 @@ function storySlots(L, e, width) {
   slots.time = line(L, tm(e), FONT.sans(tz, 500), c.eyebrow, { track: 5 * v, ...im });
   const vs = same((x) => x.venue, (z) => FONT.sans(z, 500), 38 * v, { maxLines: 2, min: 0.7, single: 0.9 });
   const vn = { lines: wrap(g, e.venue, FONT.sans(vs, 500), width, 0, 2) };
-  slots.venue = block(L, vn.lines, FONT.sans(vs, 500), c.ink, 8 * v, im);
+  slots.venue = linked(L, block(L, vn.lines, FONT.sans(vs, 500), c.ink, 8 * v, im), directions(e));
   if (e.address) {
     const as = same((x) => x.address, FONT.sans, 31 * v, { maxLines: 2, min: 0.7, single: 0.9 });
     const a = { size: as, lines: wrap(g, e.address, FONT.sans(as), width, 0, 2) };
-    slots.address = block(L, a.lines, FONT.sans(a.size), c.soft, 6 * v, im);
-  }
-  if (e.dress) {
-    const d = `Dress: ${e.dress}`;
-    slots.dress = line(L, d, FONT.italic(fit(d, FONT.italic, 32 * v).size), c.soft, im);
+    slots.address = linked(L, block(L, a.lines, FONT.sans(a.size), c.soft, 6 * v, im), directions(e));
   }
   return slots;
 }
 
-const ORDER = ['art', 'eyebrow', 'title', 'date', 'time', 'venue', 'address', 'dress'];
-const AFTER = { art: 16, eyebrow: 12, title: 12, date: 8, time: 8, venue: 8, address: 8, dress: 0 };
-const STORY_AFTER = { title: 14, date: 10, time: 22, venue: 8, address: 14, dress: 0 };
+const ORDER = ['art', 'eyebrow', 'title', 'date', 'time', 'venue', 'address'];
+const AFTER = { art: 16, eyebrow: 12, title: 12, date: 8, time: 8, venue: 8, address: 0 };
+const STORY_AFTER = { title: 14, date: 10, time: 22, venue: 8, address: 0 };
 
 // Cells in a grid: every row shares slot heights so titles and dates line up across.
 function grid(L, { width, cols, detail }) {
@@ -295,20 +306,26 @@ function summary(L) {
 
 function eventPage(L) {
   const { g, u, T, box, page } = L, c = T.colors, im = { impress: T.impress };
-  const e = invite.events[page], n = invite.events.length;
+  const e = invite.events[page];
   const width = box.right - box.left;
   const eyebrow = (s, size = 22) => line(L, s.toUpperCase(), FONT.sans(size * u, 500), c.eyebrow, { track: 7 * u, ...im });
   const t = fitLines(g, e.title, FONT.script, 210 * u, width, { maxLines: 2, min: 0.55 });
   const tagline = e.tagline ? fitLines(g, e.tagline, FONT.italic, 46 * u, width, { maxLines: 2 }) : null;
   const v = fitLines(g, e.venue, (s) => FONT.sans(s, 500), 36 * u, width, { maxLines: 2, min: 0.75 });
-  const items = [
-    eyebrow(couple()),
-    gap(18 * u, 0.5, 30 * u),
-    eyebrow(`Celebration ${inWords(page + 1)} of ${inWords(n)}`, 18),
-    gap(40 * u, 1, 90 * u),
-  ];
+  const items = [eyebrow(couple()), gap(40 * u, 1, 90 * u)];
   const hero = T.hero?.(L, e, page);
   if (hero) items.push(hero, gap(40 * u, 1, 90 * u));
+  // Venue, address, landmark and a "Get directions" line, all one link to Google Maps.
+  const where = [block(L, v.lines, FONT.sans(v.size, 500), c.ink, 10 * u, im)];
+  if (e.address) {
+    const a = fitLines(g, e.address, FONT.sans, 28 * u, width, { maxLines: 3, min: 0.8, single: 0.95 });
+    where.push(gap(12 * u), block(L, a.lines, FONT.sans(a.size), c.soft, 8 * u, im));
+  }
+  if (e.near) {
+    const n2 = fitLines(g, e.near, FONT.italic, 28 * u, width, { maxLines: 2, min: 0.8 });
+    where.push(gap(8 * u), block(L, n2.lines, FONT.italic(n2.size), c.soft, 6 * u, im));
+  }
+  where.push(gap(18 * u), line(L, 'GET DIRECTIONS  ›', FONT.sans(21 * u, 500), c.eyebrow, { track: 5 * u, ...im }));
   items.push(
     eyebrow(weekdayTime(e)),
     gap(20 * u, 0.5, 40 * u),
@@ -321,20 +338,8 @@ function eventPage(L) {
     gap(18 * u, 0.3, 30 * u),
     line(L, time(e).toUpperCase(), FONT.sans(28 * u, 500), c.ink, { track: 5 * u, ...im }),
     gap(28 * u, 0.5, 50 * u),
-    block(L, v.lines, FONT.sans(v.size, 500), c.ink, 10 * u, im),
+    linked(L, column(where), directions(e)),
   );
-  if (e.address) {
-    const a = fitLines(g, e.address, FONT.sans, 28 * u, width, { maxLines: 3, min: 0.8, single: 0.95 });
-    items.push(gap(12 * u), block(L, a.lines, FONT.sans(a.size), c.soft, 8 * u, im));
-  }
-  if (e.near) {
-    const n2 = fitLines(g, e.near, FONT.italic, 28 * u, width, { maxLines: 2, min: 0.8 });
-    items.push(gap(8 * u), block(L, n2.lines, FONT.italic(n2.size), c.soft, 6 * u, im));
-  }
-  if (e.dress) {
-    items.push(gap(40 * u, 1, 80 * u), eyebrow('Dress code', 18), gap(14 * u),
-      line(L, e.dress, FONT.italic(fitLines(g, e.dress, FONT.italic, 40 * u, width).size), c.ink, im));
-  }
   items.push(gap(40 * u, 2, 160 * u), line(L, dateSpan(), FONT.italic(30 * u), c.soft, im));
   return items;
 }
@@ -360,7 +365,7 @@ export async function typeset(g, T, { w, h, page = 'all' }) {
   const fit = (ev, stacked) => {
     let L, items;
     for (let k = 1.25, i = 0; i < 40; i++, k *= 0.97) {
-      L = { g, w, h, s, k, u: s * k, ev, stacked, story, cx: w / 2, T, page, box };
+      L = { g, w, h, s, k, u: s * k, ev, stacked, story, cx: w / 2, T, page, box, links: [] };
       items = typeof page === 'number' ? eventPage(L) : summary(L);
       if (need(items) <= box.bottom - box.top) break;
     }

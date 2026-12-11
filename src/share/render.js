@@ -1,10 +1,11 @@
 // The catalogue of designs and formats, and turning a choice into a saved file.
 import { invite, fontsReady, jpeg, pdfOf } from './core.js';
+import { shubh } from './designs/shubh.js';
 import { letterpress } from './designs/letterpress.js';
 import { lanterns } from './designs/lanterns.js';
 import { meadow } from './designs/meadow.js';
 
-export const DESIGNS = [letterpress, lanterns, meadow];
+export const DESIGNS = [shubh, letterpress, lanterns, meadow];
 
 export const FORMATS = [
   { id: 'story', name: 'Status', note: 'WhatsApp status and stories', w: 1080, h: 1920 },
@@ -21,7 +22,8 @@ export async function renderPage(design, format, page) {
   c.width = format.w;
   c.height = format.h;
   const g = c.getContext('2d');
-  await design.draw(g, { w: format.w, h: format.h, invite, page });
+  const L = await design.draw(g, { w: format.w, h: format.h, invite, page });
+  c.links = L?.links ?? [];   // where the venues landed, for links in the PDF
   return c;
 }
 
@@ -36,6 +38,6 @@ export async function exportFile(design, format, canvases) {
   const name = fileName(design, format);
   if (!format.pdf) return new File([await jpeg(pages[0])], name, { type: 'image/jpeg' });
   const { first, second } = invite.couple;
-  const blobs = await Promise.all(pages.map(async (c) => ({ blob: await jpeg(c), width: c.width, height: c.height })));
+  const blobs = await Promise.all(pages.map(async (c) => ({ blob: await jpeg(c), width: c.width, height: c.height, links: c.links })));
   return new File([await pdfOf(blobs, `${first} and ${second}: invitation`)], name, { type: 'application/pdf' });
 }
