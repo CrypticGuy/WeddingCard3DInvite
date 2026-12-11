@@ -128,9 +128,18 @@ export const versions = {
   v5: ['reception'],
 };
 
+// A version can show an event under another name; everything else about it stays the same.
+export const renamed = {
+  v5: { reception: 'Wedding' },
+};
+
 export const version = (() => {
   if (typeof location === 'undefined') return null;
   const asked = new URLSearchParams(location.search).get('v') ?? location.pathname.match(/\/(v\d+)\//)?.[1];
   return versions[asked] ? asked : null;
 })();
-if (version) invite.events = invite.events.filter((e) => versions[version].includes(e.id));
+if (version) {
+  invite.events = invite.events
+    .filter((e) => versions[version].includes(e.id))
+    .map((e) => (renamed[version]?.[e.id] ? { ...e, title: renamed[version][e.id] } : e));
+}
