@@ -180,6 +180,7 @@ h1 {
   display: flex; align-items: baseline; justify-content: center; gap: .16em; flex-wrap: wrap; text-wrap: balance;
 }
 .amp { font-family: var(--script); font-style: normal; font-weight: 400; color: #a4596a; font-size: 1.12em; line-height: .7; }
+.hero .span { margin-top: clamp(4px, 1.6svh, 14px); }
 .span { font-family: var(--display); font-size: clamp(19px, 2.3vw, 26px); font-variation-settings: 'SOFT' 100, 'opsz' 30; }
 .line { font-size: clamp(15px, 1.5vw, 17px); color: #5f4a55; max-width: 34ch; text-wrap: balance; }
 

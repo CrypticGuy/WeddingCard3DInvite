@@ -16,7 +16,7 @@ function eventCard(e, i) {
         <img class="sprig" src="${ART}${esc(sceneArt(e.id))}/sprig.webp" alt="" width="300" height="300" loading="lazy">
         <p class="eyebrow">${part(d, { weekday: 'long' })} ${timeOfDay(d)}</p>
         <h2>${esc(e.title)}</h2>
-        <p class="tag">${esc(e.tagline)}</p>
+        ${e.tagline ? `<p class="tag">${esc(e.tagline)}</p>` : ''}
         <p class="when"><b>${part(d, { day: 'numeric' })}</b><span>${part(d, { month: 'long' })}<i>${part(d, { year: 'numeric' })}</i></span></p>
         <dl>
           <div><dt>Time</dt><dd>${timeRange(e)}</dd></div>
@@ -52,7 +52,7 @@ export function renderStory(root, withDog = true) {
         <span class="nm">${letters(second)}</span>
       </h1>
       <p class="span r2">${dateSpan()}</p>
-      <p class="line r3">${esc(invite.heroLine)}</p>
+      ${invite.heroLine ? `<p class="line r3">${esc(invite.heroLine)}</p>` : ''}
     </div>
     ${cueButton()}
   </section>

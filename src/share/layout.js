@@ -299,7 +299,7 @@ function eventPage(L) {
   const width = box.right - box.left;
   const eyebrow = (s, size = 22) => line(L, s.toUpperCase(), FONT.sans(size * u, 500), c.eyebrow, { track: 7 * u, ...im });
   const t = fitLines(g, e.title, FONT.script, 210 * u, width, { maxLines: 2, min: 0.55 });
-  const tagline = fitLines(g, e.tagline, FONT.italic, 46 * u, width, { maxLines: 2 });
+  const tagline = e.tagline ? fitLines(g, e.tagline, FONT.italic, 46 * u, width, { maxLines: 2 }) : null;
   const v = fitLines(g, e.venue, (s) => FONT.sans(s, 500), 36 * u, width, { maxLines: 2, min: 0.75 });
   const items = [
     eyebrow(couple()),
@@ -313,8 +313,7 @@ function eventPage(L) {
     eyebrow(weekdayTime(e)),
     gap(20 * u, 0.5, 40 * u),
     block(L, t.lines, FONT.script(t.size), c.title, 4 * u, { impress: T.impress, glow: T.glow?.(u) }),
-    gap(18 * u, 0.5, 40 * u),
-    block(L, tagline.lines, FONT.italic(tagline.size), c.soft, 10 * u, im),
+    ...(tagline ? [gap(18 * u, 0.5, 40 * u), block(L, tagline.lines, FONT.italic(tagline.size), c.soft, 10 * u, im)] : []),
     gap(34 * u, 1, 70 * u),
     rule(L, 380 * u),
     gap(34 * u, 1, 70 * u),

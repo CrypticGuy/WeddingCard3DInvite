@@ -13,17 +13,17 @@ export const invite = {
   // and this recording needs its credit line kept. Leave music empty for silence.
   // Named without an extension: phones on lower tiers get the smaller -lo.mp3 file.
   music: 'music/vivaldi-spring',
-  musicCredit: 'Music: Vivaldi, Spring. John Harrison, violin. <a href="https://commons.wikimedia.org/wiki/File:Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga" target="_blank" rel="noopener">CC BY-SA 4.0</a>',
+  musicCredit: '',
 
   // Envelope + card wording
   envelopeLine: "You're invited",
   cardIntro: 'Together with their families',
   cardOutro: 'are getting married',
 
-  // Hero line under the names, and the closing note
-  heroLine: 'Three celebrations over two February evenings in Delhi. Come walk with us.',
+  // Hero line under the names (optional), and the closing note
+  heroLine: '',
   closingTitle: 'See you there',
-  closingNote: 'Bring your dancing shoes. We will save you a spot on the floor.',
+  closingNote: "We can't wait to celebrate with you.",
 
   // The hint at the foot of the opening screen: one line for mice, one for touch screens.
   scrollCue: { mouse: 'Scroll to see the events', touch: 'Swipe up to see the events' },
@@ -33,7 +33,7 @@ export const invite = {
   //   start     when it begins, with the venue's offset (+05:30 is India)
   //   end       optional. Without it the card says "6:00 PM onwards", and calendars get
   //             a four hour slot
-  //   tagline   the line under the title; dress is the "Wear" line
+  //   tagline   optional line under the title; dress is the "Wear" line
   //   venue, address, near   shown on the card; near is an optional landmark
   //   maps      optional exact Google Maps link (a dropped pin). Empty searches Google
   //             Maps for "venue, address"
@@ -56,7 +56,7 @@ export const invite = {
     {
       id: 'wedding',
       title: 'Wedding',
-      tagline: 'Pheras under the evening sky',
+      tagline: '',
       start: '2027-02-10T17:30:00+05:30',
       venue: 'City Park Green Resort',
       address: 'Palla Bhaktawar Pur Road, Bakoli, G.T. Karnal Road (NH-1), New Delhi 110039',
@@ -72,7 +72,7 @@ export const invite = {
       venue: 'City Park Green Resort',
       address: 'Palla Bhaktawar Pur Road, Bakoli, G.T. Karnal Road (NH-1), New Delhi 110039',
       maps: '',
-      dress: 'Evening glamour',
+      dress: 'Traditional finery',
     },
   ],
 };

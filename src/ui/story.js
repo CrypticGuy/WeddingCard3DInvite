@@ -105,7 +105,7 @@ function eventCard(e, i) {
       <div class="card-in">
         <p class="eyebrow r1">${part(d, { weekday: 'long' })} ${timeOfDay(d)}</p>
         <h2 aria-label="${esc(e.title)}">${e.title.length > 11 ? `<span class="fit">${letters(e.title)}</span>` : letters(e.title)}</h2>
-        <p class="tag r2">${esc(e.tagline)}</p>
+        ${e.tagline ? `<p class="tag r2">${esc(e.tagline)}</p>` : ''}
         <div class="when r3">
           <span class="day">${part(d, { day: 'numeric' })}</span>
           <span class="mon"><b>${part(d, { month: 'long' })}</b><i>${part(d, { year: 'numeric' })}</i></span>
@@ -143,7 +143,7 @@ export function renderStory(root) {
         <span class="nm">${letters(second)}</span>
       </h1>
       <p class="span r2">${dateSpan()}</p>
-      <p class="line r3">${esc(invite.heroLine)}</p>
+      ${invite.heroLine ? `<p class="line r3">${esc(invite.heroLine)}</p>` : ''}
     </div>
     ${cueButton()}
   </section>
