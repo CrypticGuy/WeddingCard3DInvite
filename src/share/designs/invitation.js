@@ -258,7 +258,6 @@ function items(L) {
   const c = invite.card, events = invite.events, r = c.rsvp;
   const out = [
     crest(L, u), section(26),
-    eyebrow(c.heading, 25), gap(14),
     text(c.hosts, (z) => FONT.italic(z, 400), 40 * u, INK), gap(6),
     text(c.request, (z) => FONT.italic(z, 300), 29 * u, SOFT, { lines: 2 }), section(22),
     text(c.bride, FONT.script, 116 * u, MAROON_DEEP),
