@@ -5,7 +5,8 @@ import { dateOf, dateSpan, part, timeOfDay } from '../ui/story.js';
 
 export { invite, dateOf, dateSpan, part, timeOfDay };
 
-// Static art for these graphics lives in public/share/ (paper.webp is a copy of V2's card paper).
+// Static art for these graphics lives in share/ (paper.webp, the letterpress card paper).
+// The share page is a local tool (npm run dev, then /share/); it is not published.
 export const ART = '../share/';
 
 export const FONT = {

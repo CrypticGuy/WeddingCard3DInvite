@@ -1,0 +1,25 @@
+# Cloudflare Pages caching. Pages already serves every file from its edge; these rules
+# stop browsers re-checking files they already have on each visit.
+
+# Code, styles and fonts: the build puts a content hash in every name, so a new version
+# always gets a new name and these can be kept for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Art and music keep their names when they change, so browsers use them for a day, then
+# keep using the copy they have for up to a week while fetching a fresh one in the background.
+/v1/art/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/v1/music/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# PDFs and link previews can be regenerated, so they refresh within the hour.
+/pdf/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/og*.jpg
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+# Pages themselves (index.html) keep Cloudflare's default of checking every visit, so
+# an update shows up as soon as it is deployed.

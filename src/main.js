@@ -22,8 +22,6 @@ const device = detectDevice(params);
 const small = device.preset?.smallArt;
 const audio = new Music(invite.music ? `${V1}${invite.music}${device.preset?.lowMusic ? '-lo' : ''}.mp3` : '');
 
-// Reached from the versions page: offer the way back. Guests never see this.
-$('#versions').hidden = !params.has('review');
 
 // The colour scheme sets the page behind the canvas, so nothing flashes while it loads.
 const palette = paletteName(params);

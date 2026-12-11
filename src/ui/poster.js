@@ -4,7 +4,7 @@
 // every version, and copes with any number of events.
 import { invite } from '../config.js';
 import { dateOf, dateSpan, part, timeRange } from './story.js';
-import dogMeta from '../v2/dog.json';
+import dogMeta from './dog.json';
 
 // Resolved from the page, so /v1/, /v2/ and the site root all find the same files.
 const asset = (path) => new URL(path, location.href).href;
@@ -108,7 +108,7 @@ async function paint({ withDog }) {
   write(g, invite.closingTitle, mid, 1620, '74px "Imperial Script", cursive', ROSE);
   if (withDog) {
     write(g, invite.closingNote, mid, 1668, 'italic 300 26px "Fraunces Variable", Georgia, serif', SOFT);
-    const atlas = await maybe(asset('../v2/art/dog.webp'));
+    const atlas = await maybe(asset('../v1/art/dog.webp'));
     if (atlas) {
       const k = dogMeta.strips.idle.start, { fw, fh, cols } = dogMeta;
       g.drawImage(atlas, (k % cols) * fw, ((k / cols) | 0) * fh, fw, fh, W - 262, 1534, 180, (180 * fh) / fw);

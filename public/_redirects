@@ -1,0 +1,7 @@
+# Pages that have been retired send visitors to the invite.
+/versions/*        /  301
+/versions          /  301
+/watercolor/*      /  301
+/watercolor-tap/*  /  301
+/share/*           /  301
+/share             /  301
