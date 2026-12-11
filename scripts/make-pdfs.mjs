@@ -9,7 +9,7 @@ for (const v of ['v1', 'v2', 'v3', 'v4', 'v5']) {
   await p.waitForFunction(() => window.shareInvite);
   const [b64, titles] = await p.evaluate(async () => {
     const { DESIGNS, FORMATS, exportFile, invite } = window.shareInvite;
-    const f = await exportFile(DESIGNS.find((d) => d.id === 'shubh'), FORMATS.find((x) => x.pdf));
+    const f = await exportFile(DESIGNS.find((d) => d.id === 'invitation'), FORMATS.find((x) => x.pdf));
     const buf = new Uint8Array(await f.arrayBuffer());
     let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     return [btoa(s), invite.events.map((e) => e.title).join(', ')];

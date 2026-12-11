@@ -25,6 +25,19 @@ export const invite = {
   closingTitle: 'See you there',
   closingNote: "We can't wait to celebrate with you.",
 
+  // The printed invitation (the PDFs): one page, worded like a traditional card.
+  card: {
+    heading: 'Wedding Invitation',
+    hosts: 'Smt. Sunita Goel & Sh. Sanjay Goel',
+    request: 'Request your gracious presence at the wedding of their daughter',
+    bride: 'Parushi',
+    brideFamily: '(Grand D/o Late Smt. Kusum Lata & Late Sh. Purshotam Das Goel)',
+    groom: 'Rishabh',
+    groomFamily: '(S/o Smt. ____________ & Sh. ____________)',
+    compliments: 'Goel Family',
+    rsvp: { names: 'Sanjay Goel & Ravi Goel', phones: ['9811196011', '9313802095'], place: 'Gigraj Ravi Kumar, Delhi' },
+  },
+
   // The hint at the foot of the opening screen: one line for mice, one for touch screens.
   scrollCue: { mouse: 'Scroll to see the events', touch: 'Swipe up to see the events' },
 
@@ -35,6 +48,7 @@ export const invite = {
   //             a four hour slot
   //   tagline   optional line under the title; dress is the "Wear" line
   //   venue, address, near   shown on the card; near is an optional landmark
+  //   area      a short locality for the printed invitation ("GT Karnal Road, New Delhi")
   //   maps      optional exact Google Maps link (a dropped pin). Empty searches Google
   //             Maps for "venue, address"
   //   sky       optional: the 3D sky follows the start time (morning blue to night
@@ -50,6 +64,7 @@ export const invite = {
       end: '2027-02-08T15:00:00+05:30',
       venue: 'The Anand Vilas by Cherish',
       address: 'Ashok Vihar, Delhi',
+      area: 'Ashok Vihar, Delhi',
       maps: '',
       dress: 'Sunny yellows',
     },
@@ -60,6 +75,7 @@ export const invite = {
       start: '2027-02-08T19:00:00+05:30',
       venue: 'The Anand Vilas by Cherish',
       address: 'Ashok Vihar, Delhi',
+      area: 'Ashok Vihar, Delhi',
       maps: '',
       dress: 'Festive traditional',
     },
@@ -70,6 +86,7 @@ export const invite = {
       start: '2027-02-09T18:00:00+05:30',
       venue: 'Vardaan by Sandoz',
       address: 'Dilli Haat, Netaji Subhash Place, Pitampura, Delhi 110034',
+      area: 'Pitampura, Delhi',
       near: 'Near Guru Gobind Singh College',
       maps: '',
       dress: 'Bright and festive',
@@ -81,6 +98,7 @@ export const invite = {
       start: '2027-02-10T17:30:00+05:30',
       venue: 'City Park Green Resort',
       address: 'Palla Bhaktawar Pur Road, Bakoli, G.T. Karnal Road (NH-1), New Delhi 110039',
+      area: 'GT Karnal Road, New Delhi',
       maps: '',
       dress: 'Traditional finery',
       main: true,
@@ -92,6 +110,7 @@ export const invite = {
       start: '2027-02-10T20:00:00+05:30',
       venue: 'City Park Green Resort',
       address: 'Palla Bhaktawar Pur Road, Bakoli, G.T. Karnal Road (NH-1), New Delhi 110039',
+      area: 'GT Karnal Road, New Delhi',
       maps: '',
       dress: 'Traditional finery',
     },
