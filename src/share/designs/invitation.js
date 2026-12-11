@@ -1,363 +1,410 @@
-// The printed invitation: one page in the style of a traditional Indian wedding card.
-// Cream paper framed by tall cusped side panels of orange and yellow flowers on dark green
-// vines, sprays curling in from the corners, Ganesh ji at the top, then the wording from
-// invite.card, the events (with directions links), compliments and RSVP (with call links).
-import { invite, dateOf, part, endOf, measure, put, fitLines, directions, rng, tryLoad } from '../core.js';
-import ganeshUrl from '../art/ganesh.svg?url';   // Ameya Narvankar, CC BY-SA 3.0 (art/CREDITS.md)
+// The printed invitation: one page in the Shubh Vivah style. A maroon border printed with
+// gold paisley (buta), mandala corners, a marigold toran, a gold temple frieze and cream
+// paper; Ganesh ji over Shri Ganeshaya Namah, then the wording from invite.card, the
+// events (with directions links), compliments and RSVP (with call links).
+import { invite, dateOf, part, endOf, measure, put, fitLines, directions, rng, tryLoad, FONT } from '../core.js';
+import ganeshUrl from '../art/ganesh.png?url';   // the Ganesh ji the family chose (art/CREDITS.md)
 
-const PAPER = '#fdf1d0', CORAL = '#ef6a3e', GOLD = '#f2a516', TEAL = '#3d6a5b', DEEP = '#2f4f45';
-const LINE = '#3f4c47', LEAF = ['#2f5a4b', '#3d6d5a'], PETAL = ['#f7a600', '#ffc531', '#f58f1c'], PETAL_EDGE = '#d9700a';
-const serif = (size, w = 600) => `${w} ${size}px "Fraunces Variable", Georgia, serif`;
-const italic = (size, w = 400) => `italic ${w} ${size}px "Fraunces Variable", Georgia, serif`;
+const MAROON = '#7a1c2c', MAROON_DEEP = '#5e1220', GOLD = '#c99a45', GOLD_DEEP = '#a8742a';
+const PAPER = '#fdf5e4', INK = '#4a2626', SOFT = '#7a5a4c';
+const MARI = ['#f39a2b', '#f7b733', '#f08a24', '#f9c74f'];
+const LEAF = ['#5f9e5a', '#77b26a'];
+const DEVANAGARI = '"Nirmala UI", "Noto Serif Devanagari", "Noto Sans Devanagari", "Kohinoor Devanagari", Mangal, serif';
 
-// ── Flowers ──────────────────────────────────────────────────
+// A buta (paisley): a teardrop whose tip curls over, with an eye and a dotted outline.
+function buta(g, x, y, r, rot, fill, line) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.beginPath();
+  g.moveTo(0, r);
+  g.bezierCurveTo(-r * 1.15, r, -r * 1.1, -r * 0.3, -r * 0.25, -r * 0.85);
+  g.bezierCurveTo(r * 0.15, -r * 1.15, r * 0.55, -r * 1.35, r * 0.35, -r * 1.75);
+  g.bezierCurveTo(r * 1.25, -r * 1.05, r * 1.15, r * 0.95, 0, r);
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+  g.lineWidth = r * 0.09;
+  g.strokeStyle = line;
+  g.stroke();
+  g.beginPath();
+  g.arc(r * 0.05, r * 0.15, r * 0.34, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = line;
+  g.beginPath();
+  g.arc(r * 0.05, r * 0.15, r * 0.12, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
 
-function leaf(g, x, y, len, rot, i = 0) {
+// A quarter mandala in a corner: rings of petals opening into the card.
+function mandala(g, x, y, sx, sy, s) {
+  g.save();
+  g.translate(x, y);
+  g.scale(sx, sy);
+  g.strokeStyle = GOLD;
+  g.fillStyle = 'rgba(201,154,69,.12)';
+  const rings = [[34, 6, 12], [62, 9, 14], [94, 12, 17], [126, 16, 15]];
+  for (const [rad, n, len] of rings) {
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * (Math.PI / 2);
+      g.save();
+      g.rotate(a);
+      g.beginPath();
+      g.ellipse(rad * s, 0, len * s, (len * 0.42) * s, 0, 0, Math.PI * 2);
+      g.lineWidth = 1.3 * s;
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+  }
+  g.lineWidth = 1.2 * s;
+  for (const rad of [20, 48, 78, 110, 144]) {
+    g.beginPath();
+    g.arc(0, 0, rad * s, 0, Math.PI / 2);
+    g.stroke();
+  }
+  g.fillStyle = GOLD;
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * (Math.PI / 2);
+    g.beginPath();
+    g.arc(Math.cos(a) * 154 * s, Math.sin(a) * 154 * s, 2.6 * s, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+// One marigold: a ball of ruffled petals with a darker heart.
+function marigold(g, x, y, r, i) {
+  const c = MARI[i % MARI.length];
+  g.fillStyle = c;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(160,70,10,.35)';
+  g.lineWidth = r * 0.12;
+  for (let k = 0; k < 6; k++) {
+    const a = k * 1.05 + i;
+    g.beginPath();
+    g.arc(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35, r * 0.55, a + 0.6, a + 2.2);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(255,240,200,.45)';
+  g.beginPath();
+  g.arc(x - r * 0.3, y - r * 0.35, r * 0.28, 0, Math.PI * 2);
+  g.fill();
+}
+
+function mangoLeaf(g, x, y, len, rot, i) {
   g.save();
   g.translate(x, y);
   g.rotate(rot);
   g.fillStyle = LEAF[i % 2];
   g.beginPath();
   g.moveTo(0, 0);
-  g.quadraticCurveTo(len * 0.38, -len * 0.45, 0, -len);
-  g.quadraticCurveTo(-len * 0.38, -len * 0.45, 0, 0);
+  g.quadraticCurveTo(len * 0.42, len * 0.45, 0, len);
+  g.quadraticCurveTo(-len * 0.42, len * 0.45, 0, 0);
   g.fill();
   g.strokeStyle = 'rgba(255,255,255,.35)';
-  g.lineWidth = len * 0.045;
+  g.lineWidth = len * 0.04;
   g.beginPath();
-  g.moveTo(0, -len * 0.1);
-  g.lineTo(0, -len * 0.85);
+  g.moveTo(0, len * 0.08);
+  g.lineTo(0, len * 0.9);
   g.stroke();
   g.restore();
 }
 
-// A fan-shaped carnation, the flower of Mughal borders: petals opening upward from a calyx.
-function bloom(g, x, y, r, rot, i = 0) {
+// A toran across the top of the card: marigold swags with strands and mango leaves.
+function toran(g, left, right, top, s) {
+  const swags = 4, w = (right - left) / swags, sag = 42 * s, r = 12 * s;
   g.save();
-  g.translate(x, y);
-  g.rotate(rot);
-  const n = 5;
-  for (let k = 0; k < n; k++) {
-    const a = -Math.PI / 2 + (k - (n - 1) / 2) * 0.42;
+  g.strokeStyle = GOLD_DEEP;
+  g.lineWidth = 2 * s;
+  g.beginPath();
+  g.moveTo(left, top);
+  g.lineTo(right, top);
+  g.stroke();
+  let n = 0;
+  for (let k = 0; k < swags; k++) {
+    const x0 = left + k * w;
+    const balls = 13;
+    for (let i = 0; i <= balls; i++) {
+      const t = i / balls;
+      marigold(g, x0 + t * w, top + Math.sin(t * Math.PI) * sag, r, n++);
+    }
+  }
+  // Strands hang from every join, each ending in a pair of mango leaves.
+  for (let k = 0; k <= swags; k++) {
+    const x = left + k * w, len = k % 2 ? 4 : 6;
+    for (let i = 1; i <= len; i++) marigold(g, x, top + i * r * 1.75, r * 0.92, n++);
+    const end = top + (len + 0.6) * r * 1.75;
+    mangoLeaf(g, x - 2 * s, end - 6 * s, 34 * s, 0.35, k);
+    mangoLeaf(g, x + 2 * s, end - 6 * s, 34 * s, -0.35, k + 1);
+  }
+  g.restore();
+  return top + 6.6 * r * 1.75 + 34 * s;   // how far down the toran reaches
+}
+
+// The card: maroon border band printed with butas, cream paper, gold rules, corner mandalas,
+// a toran along the top and a row of small arches along the foot. Returns the inner box.
+function background(g, w, h, s) {
+  g.fillStyle = MAROON;
+  g.fillRect(0, 0, w, h);
+  // A faint gold lattice in the maroon
+  const r = rng(11);
+  g.save();
+  g.fillStyle = 'rgba(232,190,110,.12)';
+  for (let y = 10 * s; y < h; y += 26 * s) for (let x = ((y / (26 * s)) % 2) * 13 * s; x < w; x += 26 * s) {
+    g.beginPath(); g.arc(x, y, 1.6 * s, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+
+  // Butas along the band, alternating direction, between two gold lines
+  const band = 64 * s, mid = band / 2 + 6 * s;
+  g.strokeStyle = GOLD;
+  g.lineWidth = 1.6 * s;
+  g.strokeRect(10 * s, 10 * s, w - 20 * s, h - 20 * s);
+  g.strokeRect(band + 4 * s, band + 4 * s, w - (band + 4 * s) * 2, h - (band + 4 * s) * 2);
+  const along = (x0, y0, x1, y1, rot) => {
+    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.round(len / (58 * s));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+      if (i % 2) {
+        g.fillStyle = GOLD;
+        g.beginPath(); g.arc(x, y, 3 * s, 0, Math.PI * 2); g.fill();
+      } else buta(g, x, y, 12 * s, rot + (i % 4 ? Math.PI : 0) * 0.15, 'rgba(201,154,69,.85)', '#f3dca5');
+    }
+  };
+  along(mid, mid, w - mid, mid, Math.PI / 2);
+  along(mid, h - mid, w - mid, h - mid, -Math.PI / 2);
+  along(mid, mid + 58 * s, mid, h - mid - 58 * s, 0);
+  along(w - mid, mid + 58 * s, w - mid, h - mid - 58 * s, Math.PI);
+
+  // Paper
+  const m = band + 14 * s;
+  const grad = g.createRadialGradient(w / 2, h * 0.45, w * 0.1, w / 2, h / 2, Math.max(w, h) * 0.7);
+  grad.addColorStop(0, '#fffaf0');
+  grad.addColorStop(1, PAPER);
+  g.fillStyle = grad;
+  g.fillRect(m, m, w - m * 2, h - m * 2);
+  g.save();
+  for (let i = 0; i < (w * h) / 2600; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(150,110,60,.06)' : 'rgba(255,255,255,.3)';
+    g.fillRect(m + r() * (w - m * 2), m + r() * (h - m * 2), (0.6 + r()) * s, (0.6 + r()) * s);
+  }
+  g.restore();
+  // Double gold rule inside the paper
+  g.strokeStyle = GOLD;
+  g.lineWidth = 2.2 * s;
+  g.strokeRect(m + 14 * s, m + 14 * s, w - (m + 14 * s) * 2, h - (m + 14 * s) * 2);
+  g.lineWidth = 0.9 * s;
+  g.strokeRect(m + 22 * s, m + 22 * s, w - (m + 22 * s) * 2, h - (m + 22 * s) * 2);
+
+  // Mandalas in the four inner corners
+  const c = m + 22 * s;
+  g.save();
+  g.beginPath();
+  g.rect(c, c, w - c * 2, h - c * 2);
+  g.clip();
+  mandala(g, c, c, 1, 1, s);
+  mandala(g, w - c, c, -1, 1, s);
+  mandala(g, c, h - c, 1, -1, s);
+  mandala(g, w - c, h - c, -1, -1, s);
+  g.restore();
+
+  // A row of small cusped arches along the foot, like a temple frieze
+  const fy = h - c - 30 * s, aw = 30 * s;
+  g.save();
+  g.strokeStyle = GOLD;
+  g.lineWidth = 1.3 * s;
+  const fx0 = c + 170 * s, fx1 = w - c - 170 * s, nA = Math.floor((fx1 - fx0) / aw);
+  const start = (w - nA * aw) / 2;
+  g.beginPath();
+  g.moveTo(start, fy + 14 * s); g.lineTo(start + nA * aw, fy + 14 * s);
+  for (let i = 0; i < nA; i++) {
+    const x = start + i * aw;
+    g.moveTo(x, fy + 14 * s);
+    g.quadraticCurveTo(x, fy, x + aw / 2, fy - 8 * s);
+    g.quadraticCurveTo(x + aw, fy, x + aw, fy + 14 * s);
+  }
+  g.stroke();
+  g.fillStyle = GOLD;
+  for (let i = 0; i < nA; i++) { g.beginPath(); g.arc(start + i * aw + aw / 2, fy - 12 * s, 2 * s, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+
+  const toranBottom = toran(g, c + 40 * s, w - c - 40 * s, c + 16 * s, s);
+  return { inner: c, toranBottom, foot: fy - 16 * s };
+}
+
+function goldRule(g, x, y, width, u) {
+  g.save();
+  const grad = g.createLinearGradient(x - width / 2, 0, x + width / 2, 0);
+  grad.addColorStop(0, 'rgba(201,154,69,0)');
+  grad.addColorStop(0.2, GOLD);
+  grad.addColorStop(0.8, GOLD);
+  grad.addColorStop(1, 'rgba(201,154,69,0)');
+  g.strokeStyle = grad;
+  g.lineWidth = 1.6 * u;
+  const d = 16 * u;
+  g.beginPath();
+  g.moveTo(x - width / 2, y); g.lineTo(x - d * 1.6, y);
+  g.moveTo(x + d * 1.6, y); g.lineTo(x + width / 2, y);
+  g.stroke();
+  // A small lotus at the centre
+  g.fillStyle = 'rgba(201,154,69,.25)';
+  g.strokeStyle = GOLD_DEEP;
+  g.lineWidth = 1.2 * u;
+  for (const [a, k] of [[0, 1], [-0.75, 0.8], [0.75, 0.8]]) {
     g.save();
-    g.rotate(a + Math.PI / 2);
-    g.fillStyle = PETAL[(k + i) % PETAL.length];
-    g.strokeStyle = PETAL_EDGE;
-    g.lineWidth = r * 0.06;
+    g.translate(x, y + 5 * u);
+    g.rotate(a);
     g.beginPath();
     g.moveTo(0, 0);
-    g.bezierCurveTo(-r * 0.5, -r * 0.35, -r * 0.42, -r * 1.05, 0, -r * 1.12);
-    g.bezierCurveTo(r * 0.42, -r * 1.05, r * 0.5, -r * 0.35, 0, 0);
+    g.quadraticCurveTo(-d * 0.45 * k, -d * 0.55 * k, 0, -d * k);
+    g.quadraticCurveTo(d * 0.45 * k, -d * 0.55 * k, 0, 0);
     g.fill();
     g.stroke();
     g.restore();
   }
-  g.fillStyle = LEAF[0];
-  g.beginPath();
-  g.moveTo(-r * 0.28, 0);
-  g.quadraticCurveTo(0, r * 0.62, r * 0.28, 0);
-  g.closePath();
-  g.fill();
   g.restore();
 }
 
-// A small round blossom, for scattering between the larger flowers.
-function bud(g, x, y, r, i = 0) {
-  g.fillStyle = PETAL[(i + 1) % PETAL.length];
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    g.beginPath();
-    g.arc(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.fillStyle = PETAL_EDGE;
-  g.beginPath();
-  g.arc(x, y, r * 0.35, 0, Math.PI * 2);
-  g.fill();
-}
-
-// A flowering vine along a curve: a dark stem, leaves either side, flowers at the ends of
-// short side shoots. pts: points along the stem, as a smooth path.
-function vine(g, pts, s, seed, { flowers = 0.22, size = 1 } = {}) {
-  const r = rng(seed);
+function divider(g, x, y, u) {
   g.save();
-  g.strokeStyle = LEAF[0];
-  g.lineWidth = 3.2 * s * size;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(...pts[0]);
-  for (let i = 1; i < pts.length - 1; i++) {
-    const [x, y] = pts[i], [nx, ny] = pts[i + 1];
-    g.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
-  }
-  g.lineTo(...pts[pts.length - 1]);
-  g.stroke();
-  // Walk the stem and hang leaves and flowers off it, alternating sides.
-  let side = 1;
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    const a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0);
-    for (let t = 0.2; t < 1; t += 0.45) {
-      const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-      side = -side;
-      const out = a + side * (Math.PI / 2 - 0.5);
-      if (r() < flowers) {
-        const sx = x + Math.cos(out) * 30 * s * size, sy = y + Math.sin(out) * 30 * s * size;
-        g.strokeStyle = LEAF[0];
-        g.lineWidth = 2 * s * size;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.quadraticCurveTo(x + Math.cos(out - side * 0.4) * 18 * s * size, y + Math.sin(out - side * 0.4) * 18 * s * size, sx, sy);
-        g.stroke();
-        bloom(g, sx, sy, 24 * s * size, out + Math.PI / 2, i);
-      } else {
-        leaf(g, x, y, (26 + r() * 12) * s * size, out + Math.PI / 2, i);
-      }
-      if (len < 40 * s) break;
-    }
-  }
+  buta(g, x - 18 * u, y, 6 * u, -Math.PI / 2, GOLD, GOLD_DEEP);
+  buta(g, x + 18 * u, y, 6 * u, Math.PI / 2, GOLD, GOLD_DEEP);
+  g.fillStyle = MAROON;
+  g.beginPath(); g.arc(x, y, 3.2 * u, 0, Math.PI * 2); g.fill();
   g.restore();
 }
 
-// ── The frame ────────────────────────────────────────────────
-
-// A tall panel with a cusped arch at the top and bottom, outlined like the reference.
-function panelPath(g, x, y, w, h) {
-  const c = w * 0.5, cusp = w * 0.42;
-  g.beginPath();
-  g.moveTo(x, y + cusp);
-  g.bezierCurveTo(x, y + cusp * 0.4, x + c * 0.55, y + cusp * 0.35, x + c, y);
-  g.bezierCurveTo(x + c * 1.45, y + cusp * 0.35, x + w, y + cusp * 0.4, x + w, y + cusp);
-  g.lineTo(x + w, y + h - cusp);
-  g.bezierCurveTo(x + w, y + h - cusp * 0.4, x + c * 1.45, y + h - cusp * 0.35, x + c, y + h);
-  g.bezierCurveTo(x + c * 0.55, y + h - cusp * 0.35, x, y + h - cusp * 0.4, x, y + h - cusp);
-  g.closePath();
-}
-
-function sidePanels(g, w, h, s, side) {
-  const pw = 150 * s, edge = 26 * s;
-  const x = side < 0 ? edge : w - edge - pw;
-  const top = 150 * s, bottom = h - 150 * s, gap = 40 * s;
-  const ph = (bottom - top - gap) / 2;
-  for (let k = 0; k < 2; k++) {
-    const y = top + k * (ph + gap);
-    g.save();
-    panelPath(g, x, y, pw, ph);
-    g.fillStyle = '#fff6dc';
-    g.fill();
-    g.clip();
-    // A vine winding up the middle of the panel
-    const pts = [];
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      pts.push([x + pw / 2 + Math.sin(t * Math.PI * 3 + k) * pw * 0.16, y + ph - 20 * s - t * (ph - 40 * s)]);
-    }
-    vine(g, pts, s, 3 + k + (side > 0 ? 10 : 0), { flowers: 0.5, size: 1.05 });
-    g.restore();
-    g.save();
-    g.strokeStyle = LINE;
-    g.lineWidth = 3 * s;
-    panelPath(g, x, y, pw, ph);
-    g.stroke();
-    g.strokeStyle = PETAL[2];
-    g.lineWidth = 1.2 * s;
-    panelPath(g, x + 7 * s, y + 9 * s, pw - 14 * s, ph - 18 * s);
-    g.stroke();
-    g.restore();
-  }
-  // Small flowers along the outer edge, between the panel and the page edge
-  for (let y = top - 40 * s; y < bottom + 40 * s; y += 46 * s) bud(g, side < 0 ? edge * 0.55 : w - edge * 0.55, y, 8 * s, Math.round(y));
-  return { inner: side < 0 ? x + pw : x };
-}
-
-// Sprays that curl in from each corner along the top and bottom of the page.
-function cornerSprays(g, w, h, s) {
-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    const ox = sx > 0 ? 0 : w, oy = sy > 0 ? 0 : h;
-    const P = (x, y) => [ox + sx * x * s, oy + sy * y * s];
-    vine(g, [P(70, 120), P(150, 70), P(250, 52), P(340, 70), P(410, 48)], s, 20 + sx + sy * 3, { flowers: 0.45, size: 0.9 });
-    vine(g, [P(150, 70), P(200, 110), P(270, 120)], s, 30 + sx + sy * 5, { flowers: 0.7, size: 0.75 });
-  }
-}
-
-function background(g, w, h, s) {
-  g.fillStyle = PAPER;
-  g.fillRect(0, 0, w, h);
-  const r = rng(5);
-  g.save();
-  for (let i = 0; i < (w * h) / 2400; i++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(170,120,40,.05)' : 'rgba(255,255,255,.35)';
-    g.fillRect(r() * w, r() * h, (0.6 + r()) * s, (0.6 + r()) * s);
-  }
-  g.restore();
-  const left = sidePanels(g, w, h, s, -1), right = sidePanels(g, w, h, s, 1);
-  cornerSprays(g, w, h, s);
-  return { left: left.inner, right: right.inner };
-}
+// Cover crest: Ganesh ji, the Basohli miniature in a thin gold frame, over
+// "॥ श्री गणेशाय नमः ॥".
 
 // ── Words ────────────────────────────────────────────────────
 
-const clock = (d) => part(d, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, ' ').replace(':00', '').replace(/\s*([ap])\.?m\.?$/i, (_, x) => ` ${x.toLowerCase()}m`);
+const clock = (d) => part(d, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, ' ').replace(':00', '').replace(/\s*([ap])\.?m\.?$/i, (_, x) => ` ${x.toUpperCase()}M`);
 const timeOf = (e) => { const end = endOf(e); return end ? `${clock(dateOf(e))} to ${clock(end)}` : `${clock(dateOf(e))} onwards`; };
-const longDate = (e) => { const d = dateOf(e); return `${part(d, { month: 'long' })} ${part(d, { day: 'numeric' })}, ${part(d, { year: 'numeric' })}`; };
+const dayOf = (e) => part(dateOf(e), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-// A red map pin, as in the reference.
-function pin(g, x, y, size) {
-  g.save();
-  g.fillStyle = '#d4262c';
-  g.beginPath();
-  g.arc(x, y - size * 0.62, size * 0.36, Math.PI * 0.85, Math.PI * 0.15);
-  g.lineTo(x, y);
-  g.closePath();
-  g.fill();
-  g.fillStyle = '#ffffff';
-  g.beginPath();
-  g.arc(x, y - size * 0.62, size * 0.13, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(0,0,0,.12)';
-  g.beginPath();
-  g.ellipse(x + size * 0.18, y, size * 0.26, size * 0.07, 0, 0, Math.PI * 2);
-  g.fill();
-  g.restore();
-}
-
-// Every piece is { h, draw(y) } in a single centred column.
-function builder(L) {
-  const { g, cx, width, k, s } = L, u = s * k;
-  const text = (str, font, fill, opts = {}) => {
-    const size = Number(/([\d.]+)px/.exec(font)[1]);
-    const f = fitLines(g, str, (z) => font.replace(/[\d.]+px/, `${z}px`), size, width, { maxLines: opts.lines ?? 1, min: 0.7 });
-    const make = font.replace(/[\d.]+px/, `${f.size}px`), lead = f.size * 1.22;
-    const w = Math.max(...f.lines.map((l) => measure(g, l, make).w));
-    return {
-      h: lead * f.lines.length, w,
-      draw: (y) => f.lines.forEach((l, i) => put(g, l, cx, y + lead * (i + 0.8), make, fill)),
-    };
+// Every piece is { h, w, draw(y) } in one centred column; gaps are { gap }.
+function pieces(L) {
+  const { g, cx, width, s, k } = L, u = s * k;
+  const text = (str, make, size, fill, { lines = 1, track = 0, max = width } = {}) => {
+    const f = fitLines(g, str, make, size, max, { maxLines: lines, min: 0.7, track });
+    const font = make(f.size), m = measure(g, 'Hg', font, track), lead = (m.asc + m.desc) * 1.25;
+    const w = Math.max(...f.lines.map((l) => measure(g, l, font, track).w));
+    return { h: lead * f.lines.length, w, draw: (y, x = cx) => f.lines.forEach((l, i) => put(g, l, x, y + lead * i + m.asc * 1.12, font, fill, { track })) };
   };
   const gap = (n) => ({ gap: n * u });
+  const eyebrow = (str, size = 22) => text(str.toUpperCase(), (z) => FONT.sans(z, 500), size * u, GOLD_DEEP, { track: 6 * u });
   const linked = (item, url) => ({
     ...item,
-    draw: (y) => { item.draw(y); L.links.push({ x: cx - item.w / 2 - 10 * u, y: y - 6 * u, w: item.w + 20 * u, h: item.h + 12 * u, url }); },
+    draw: (y, x = cx) => { item.draw(y, x); L.links.push({ x: x - item.w / 2 - 10 * u, y: y - 6 * u, w: item.w + 20 * u, h: item.h + 12 * u, url }); },
   });
-  // A venue line with a pin before it, linked to directions.
-  const venue = (e, size) => {
-    const str = [e.venue, e.area].filter(Boolean).join(', ');
-    const t = text(str, serif(size * u, 600), TEAL, { lines: 2 });
-    const pw = size * u * 1.35;
-    return linked({
-      h: t.h, w: t.w + pw,
-      draw: (y) => {
-        // Text shifted right by half the pin's width, so pin and text centre together.
-        g.save();
-        g.translate(pw / 2, 0);
-        t.draw(y);
-        g.restore();
-        pin(g, cx + pw / 2 - t.w / 2 - pw * 0.6, y + size * u * 0.95, size * u * 0.95);
-      },
-    }, directions(e));
-  };
-  return { text, gap, linked, venue, u };
+  const rule = (width) => ({ h: 24 * u, draw: (y) => goldRule(g, cx, y + 12 * u, width, u) });
+  const dot = () => ({ h: 12 * u, draw: (y) => divider(g, cx, y + 6 * u, u) });
+  return { text, gap, eyebrow, linked, rule, dot, u };
 }
 
-function ganesh(L) {
-  const { g, cx, s, k } = L, h = 120 * s * k, w = h * (670 / 710);
-  return { h, w, draw: async (y) => { const img = await tryLoad(ganeshUrl); if (img) g.drawImage(img, cx - w / 2, y, w, h); } };
-}
-
-function dots(L, width) {
-  const { g, cx, s, k } = L, u = s * k;
+// Ganesh ji over "॥ श्री गणेशाय नमः ॥".
+function crest(L, u) {
+  const { g, cx } = L, h = 135 * u, w = h * (530 / 655), size = 28 * u, gapY = 16 * u;
   return {
-    h: 8 * u,
-    draw: (y) => {
-      g.save();
-      g.fillStyle = CORAL;
-      for (let x = -width / 2; x <= width / 2; x += 7 * u) { g.beginPath(); g.arc(cx + x, y + 4 * u, 1.3 * u, 0, Math.PI * 2); g.fill(); }
-      g.restore();
+    h: h + gapY + size * 1.3, w,
+    draw: async (y) => {
+      const img = await tryLoad(ganeshUrl);
+      if (img) g.drawImage(img, cx - w / 2, y, w, h);
+      put(g, '॥ श्री गणेशाय नमः ॥', cx, y + h + gapY + size, `500 ${size}px ${DEVANAGARI}`, MAROON);
     },
   };
 }
 
 function items(L) {
-  const { text, gap, venue, linked, u } = builder(L);
-  const c = invite.card, events = invite.events;
+  const { text, gap, eyebrow, linked, rule, dot, u } = pieces(L);
+  const c = invite.card, events = invite.events, r = c.rsvp;
   const out = [
-    ganesh(L), gap(8),
-    text(c.heading, serif(62 * u, 600), CORAL), gap(6),
-    text(c.hosts, italic(38 * u), TEAL),
-    text(c.request, italic(28 * u), TEAL, { lines: 2 }), gap(16),
-    text(c.bride, serif(88 * u, 700), GOLD),
-    text(c.brideFamily, italic(27 * u), TEAL, { lines: 2 }), gap(4),
-    text('With', italic(30 * u), TEAL), gap(2),
-    text(c.groom, serif(88 * u, 700), GOLD),
-    text(c.groomFamily, italic(27 * u), TEAL, { lines: 2 }), gap(16),
-    dots(L, 560 * u), gap(22),
+    crest(L, u), gap(22),
+    eyebrow(c.heading, 24), gap(18),
+    text(c.hosts, (z) => FONT.italic(z, 400), 40 * u, INK), gap(4),
+    text(c.request, (z) => FONT.italic(z, 300), 27 * u, SOFT, { lines: 2 }), gap(14),
+    text(c.bride, FONT.script, 130 * u, MAROON_DEEP),
+    text(c.brideFamily, (z) => FONT.italic(z, 300), 25 * u, SOFT, { lines: 2 }), gap(6),
+    text('with', (z) => FONT.italic(z, 400), 32 * u, GOLD_DEEP), gap(2),
+    text(c.groom, FONT.script, 130 * u, MAROON_DEEP),
+    text(c.groomFamily, (z) => FONT.italic(z, 300), 25 * u, SOFT, { lines: 2 }), gap(20),
+    rule(Math.min(L.width, 420 * u)), gap(22),
   ];
-  if (events.length === 1) {
-    // One event: set exactly like the reference card.
-    const e = events[0];
-    out.push(
-      text(longDate(e), serif(46 * u, 700), CORAL), gap(10),
-      text(`Time: ${timeOf(e)}`, serif(36 * u, 600), DEEP), gap(14),
-      // "Venue:" with the red pin after it, as on the reference card.
-      (() => {
-        const t = text('Venue:', serif(30 * u, 500), CORAL), ps = 40 * u;
-        return { ...t, draw: (y) => { L.g.save(); L.g.translate(-ps / 2, 0); t.draw(y); L.g.restore(); pin(L.g, L.cx + t.w / 2 + ps * 0.1, y + t.h * 0.9, ps); } };
-      })(), gap(6),
-      linked(text(e.venue, serif(32 * u, 600), TEAL), directions(e)),
-      ...(e.area ? [linked(text(e.area, serif(32 * u, 600), TEAL), directions(e))] : []),
-    );
-  } else {
-    events.forEach((e, i) => {
-      if (i) out.push(gap(20));
-      out.push(
-        text(e.title, serif(40 * u, 700), CORAL), gap(2),
-        text(`${longDate(e)}  ·  ${timeOf(e)}`, serif(30 * u, 600), DEEP), gap(4),
-        venue(e, 26),
-      );
+  // Up to three events stack in one column; four or more sit two to a row, so the type
+  // stays a comfortable size. Every cell is the same: title, date, time, venue.
+  const cols = events.length >= 4 ? 2 : 1, colGap = 40 * u, cw = (L.width - colGap * (cols - 1)) / cols;
+  const cell = (e) => {
+    const where = [e.venue, e.area].filter(Boolean).join(', ');
+    const when = cols > 1 ? [dayOf(e), timeOf(e)] : [`${dayOf(e)}  ·  ${timeOf(e)}`];
+    const parts = [
+      text(e.title, FONT.script, 72 * u, MAROON, { max: cw }),
+      ...when.map((t) => text(t, (z) => FONT.sans(z, 500), 25 * u, INK, { max: cw })), gap(3),
+      linked(text(where, (z) => FONT.sans(z, 400), 24 * u, SOFT, { lines: 2, max: cw }), directions(e)),
+    ];
+    return { parts, h: parts.reduce((a, p) => a + (p.gap ?? p.h), 0) };
+  };
+  const cells = events.map(cell);
+  for (let i = 0; i < cells.length; i += cols) {
+    const row = cells.slice(i, i + cols), h = Math.max(...row.map((c) => c.h));
+    if (i) out.push(gap(12), dot(), gap(12));
+    out.push({
+      h,
+      draw: async (y) => {
+        // A short last row is centred under the full ones.
+        const x0 = L.cx - ((row.length - 1) * (cw + colGap)) / 2;
+        for (const [j, c] of row.entries()) {
+          let yy = y;
+          for (const p of c.parts) { if (p.gap !== undefined) { yy += p.gap; continue; } await p.draw(yy, x0 + j * (cw + colGap)); yy += p.h; }
+        }
+      },
     });
   }
-  const r = c.rsvp;
-  const phones = r.phones.join(' --- ');
-  const phoneLine = text(phones, serif(30 * u, 600), TEAL);
+  const phones = r.phones.join(' --- '), pf = (z) => FONT.sans(z, 500);
+  const phoneLine = text(phones, pf, 26 * u, INK);
   out.push(
-    gap(30),
-    text('With Compliments From', italic(28 * u), TEAL), gap(2),
-    text(c.compliments, serif(40 * u, 600), DEEP), gap(26),
-    text('RSVP', serif(32 * u, 600), CORAL), gap(4),
-    text(r.names, serif(30 * u, 600), TEAL),
-    // Each number is its own call link.
+    gap(26), rule(Math.min(L.width, 300 * u)), gap(20),
+    eyebrow('With compliments from', 18), gap(6),
+    text(c.compliments, FONT.script, 66 * u, MAROON), gap(18),
+    eyebrow('RSVP', 20), gap(8),
+    text(r.names, (z) => FONT.sans(z, 500), 26 * u, INK), gap(2),
     {
       ...phoneLine,
+      // Each number is its own call link.
       draw: (y) => {
         phoneLine.draw(y);
-        const font = serif(30 * u, 600), whole = measure(L.g, phones, font).w;
+        const font = pf(26 * u), whole = measure(L.g, phones, font).w;
         let x = L.cx - whole / 2;
-        r.phones.forEach((n, i) => {
+        r.phones.forEach((n) => {
           const w = measure(L.g, n, font).w;
           L.links.push({ x: x - 6 * u, y: y - 4 * u, w: w + 12 * u, h: phoneLine.h + 8 * u, url: `tel:+91${n}` });
-          x += w + (i < r.phones.length - 1 ? measure(L.g, `${n} --- `, font).w - w : 0);
+          x += measure(L.g, `${n} --- `, font).w;
         });
       },
     },
-    text(r.place, serif(30 * u, 600), TEAL),
+    gap(2),
+    text(r.place, (z) => FONT.sans(z, 400), 24 * u, SOFT),
   );
   return out;
 }
 
-// Lays the column out between top and bottom: shrink until it fits, then share the spare
-// room among the gaps so the page reads evenly.
-async function typeset(g, w, h, s, box) {
-  const top = 120 * s, bottom = h - 120 * s, width = box.right - box.left - 60 * s;
+// Shrink until the column fits, then let the gaps take most of the spare room.
+async function typeset(g, o, box, s) {
+  const top = box.toranBottom + 14 * s, bottom = box.foot - 18 * s;
+  const width = o.w - (box.inner + 80 * s) * 2;
   let L, list, need;
-  for (let k = 1.1, i = 0; i < 40; i++, k *= 0.97) {
-    L = { g, w, h, s, k, cx: w / 2, width, links: [] };
+  for (let k = 1.15, i = 0; i < 40; i++, k *= 0.97) {
+    L = { g, s, k, cx: o.w / 2, width, links: [] };
     list = items(L);
     need = list.reduce((a, it) => a + (it.gap ?? it.h), 0);
     if (need <= bottom - top) break;
   }
-  // Gaps take most of any spare room; the rest is split above and below.
   const gapSum = list.reduce((a, it) => a + (it.gap ?? 0), 0);
-  const extra = Math.max(0, bottom - top - need), grow = gapSum ? (extra * 0.8) / gapSum : 0;
+  const extra = Math.max(0, bottom - top - need), grow = gapSum ? (extra * 0.85) / gapSum : 0;
   let y = top + (extra - gapSum * grow) / 2;
   for (const it of list) {
     if (it.gap !== undefined) { y += it.gap * (1 + grow); continue; }
@@ -369,14 +416,11 @@ async function typeset(g, w, h, s, box) {
 
 export const invitation = {
   id: 'invitation',
-  name: 'Wedding invitation',
-  blurb: 'Cream card, floral borders, Ganesh ji, RSVP',
+  name: 'Shubh Vivah',
+  blurb: 'Maroon and gold, marigolds and Ganesh ji, on one page',
   async draw(g, o) {
     const s = o.w / 1080;
-    const b = background(g, o.w, o.h, s);
-    const L = await typeset(g, o.w, o.h, s, { left: b.left, right: b.right });
-    // The Ganesh icon's licence asks for a credit; it sits small at the foot of the page.
-    put(g, 'Ganesha icon by Ameya Narvankar, CC BY-SA 3.0', o.w / 2, o.h - 26 * s, `400 ${11 * s}px "Jost Variable", sans-serif`, 'rgba(63,76,71,.45)');
-    return L;
+    const box = background(g, o.w, o.h, s);
+    return typeset(g, o, box, s);
   },
 };
